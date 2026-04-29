@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة التعليم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg: #0a0f1a;
+  --bg2: #111827;
+  --card: #1a2235;
+  --card2: #1e293b;
+  --border: #2a3650;
+  --fg: #f1f5f9;
+  --fg2: #94a3b8;
+  --accent: #f59e0b;
+  --accent2: #d97706;
+  --accent-glow: rgba(245,158,11,0.15);
+  --success: #10b981;
+  --danger: #ef4444;
+  --info: #06b6d4;
+  --sidebar-w: 260px;
+  --font-size-base: 16px;
+}
+.night-mode {
+  --bg: #f8fafc;
+  --bg2: #f1f5f9;
+  --card: #ffffff;
+  --card2: #f8fafc;
+  --border: #e2e8f0;
+  --fg: #0f172a;
+  --fg2: #64748b;
+  --accent-glow: rgba(245,158,11,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: var(--font-size-base);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.4s, color 0.4s;
+}
+.page { display:none; min-height:100vh; }
+.page.active { display:flex; }
+.bg-animated {
+  position: fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(245,158,11,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(6,182,212,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(239,68,68,0.03) 0%, transparent 50%);
+}
+.bg-animated::before {
+  content:''; position:absolute; inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23f59e0b' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  animation: bgShift 30s linear infinite;
+}
+@keyframes bgShift { to { background-position: 60px 60px; } }
+#loginPage { justify-content:center; align-items:center; position:relative; }
+.login-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 48px 40px;
+  width: 420px;
+  max-width: 92vw;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+}
+.login-card .logo-area { text-align:center; margin-bottom:32px; }
+.login-card .logo-icon {
+  width:72px; height:72px; border-radius:50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:32px; color:#fff; margin-bottom:16px;
+  box-shadow: 0 8px 24px rgba(245,158,11,0.3);
+  animation: logoPulse 3s ease-in-out infinite;
+}
+@keyframes logoPulse {
+  0%,100% { box-shadow: 0 8px 24px rgba(245,158,11,0.3); }
+  50% { box-shadow: 0 8px 40px rgba(245,158,11,0.5); }
+}
+.login-card h1 { font-size:24px; font-weight:700; color:var(--fg); }
+.login-card p { color:var(--fg2); font-size:14px; margin-top:4px; }
+.form-group { margin-bottom:20px; position:relative; }
+.form-group label { display:block; margin-bottom:8px; font-weight:600; font-size:14px; color:var(--fg2); }
+.form-group input, .form-group select, .form-group textarea {
+  width:100%; padding:14px 16px 14px 44px;
+  background: var(--bg2); border:1px solid var(--border);
+  border-radius:12px; color:var(--fg); font-family:'Cairo'; font-size:15px;
+  transition: border 0.3s, box-shadow 0.3s; outline:none;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.form-group .input-icon { position:absolute; left:14px; top:42px; color:var(--fg2); font-size:16px; }
+.form-group textarea { padding-right:16px; min-height:100px; resize:vertical; }
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:14px 28px; border-radius:12px; border:none;
+  font-family:'Cairo'; font-weight:700; font-size:15px;
+  cursor:pointer; transition: all 0.3s; text-decoration:none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color:#fff; width:100%;
+  box-shadow: 0 4px 16px rgba(245,158,11,0.3);
+}
+.btn-primary:hover { transform:translateY(-2px); box-shadow: 0 8px 24px rgba(245,158,11,0.4); }
+.btn-secondary { background: var(--card2); color:var(--fg); border:1px solid var(--border); }
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+.btn-success { background: var(--success); color:#fff; }
+.btn-danger { background: var(--danger); color:#fff; }
+.btn-info { background: var(--info); color:#fff; }
+.btn-sm { padding:8px 16px; font-size:13px; border-radius:8px; }
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--card);
+  border-left: 1px solid var(--border);
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  position: fixed; right: 0; top: 0; z-index: 50;
+  transition: transform 0.3s;
+}
+.sidebar-header {
+  padding:24px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.sidebar-header .s-logo {
+  width:44px; height:44px; border-radius:50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:18px; flex-shrink:0;
+}
+.sidebar-header .s-info h3 { font-size:14px; font-weight:700; line-height:1.3; }
+.sidebar-header .s-info span { font-size:11px; color:var(--fg2); }
+.sidebar-nav { flex:1; padding:16px 12px; overflow-y:auto; }
+.sidebar-nav .nav-item {
+  display:flex; align-items:center; gap:12px;
+  padding:13px 16px; border-radius:12px;
+  color:var(--fg2); cursor:pointer;
+  transition: all 0.2s; font-weight:600; font-size:14px;
+  margin-bottom:4px;
+}
+.sidebar-nav .nav-item:hover { background:var(--accent-glow); color:var(--accent); }
+.sidebar-nav .nav-item.active { background:var(--accent-glow); color:var(--accent); }
+.sidebar-nav .nav-item i { width:20px; text-align:center; font-size:16px; }
+.sidebar-footer { padding:16px 12px; border-top:1px solid var(--border); }
+.sidebar-footer .user-info { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; background:var(--bg2); }
+.sidebar-footer .user-avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:700; flex-shrink:0; }
+.sidebar-footer .user-name { font-size:13px; font-weight:600; }
+.sidebar-footer .user-role { font-size:11px; color:var(--fg2); }
+.main-content {
+  flex:1; margin-right: var(--sidebar-w);
+  padding: 32px; position: relative; z-index: 1; min-height: 100vh;
+}
+.stat-card {
+  background: var(--card);
+  border:1px solid var(--border);
+  border-radius:16px; padding:24px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover { transform:translateY(-3px); box-shadow:0 12px 32px rgba(0,0,0,0.15); }
+.stat-card .stat-icon {
+  width:48px; height:48px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; margin-bottom:16px;
+}
+.stat-card h4 { font-size:13px; color:var(--fg2); font-weight:600; }
+.stat-card .stat-num { font-size:28px; font-weight:900; margin-top:4px; }
+.stat-card .stat-sub { font-size:12px; color:var(--fg2); margin-top:4px; }
+.data-table {
+  width:100%; border-collapse:separate; border-spacing:0;
+  background: var(--card); border:1px solid var(--border);
+  border-radius:16px; overflow:hidden;
+}
+.data-table thead { background: var(--card2); }
+.data-table th {
+  padding:14px 18px; text-align:right; font-weight:700;
+  font-size:13px; color:var(--fg2); border-bottom:1px solid var(--border);
+}
+.data-table td {
+  padding:14px 18px; border-bottom:1px solid var(--border); font-size:14px;
+}
+.data-table tr:last-child td { border-bottom:none; }
+.data-table tr:hover td { background: var(--accent-glow); }
+.toast {
+  position:fixed; top:24px; left:50%; transform:translateX(-50%) translateY(-120px);
+  padding:16px 28px; border-radius:14px; font-weight:600; font-size:14px;
+  z-index:9999; transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  display:flex; align-items:center; gap:10px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+.toast-success { background: var(--success); color:#fff; }
+.toast-error { background: var(--danger); color:#fff; }
+.toast-info { background: var(--info); color:#fff; }
+.success-page {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:100vh; text-align:center; position:relative; z-index:1;
+  padding:20px;
+}
+.success-page .big-icon {
+  width:120px; height:120px; border-radius:50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display:flex; align-items:center; justify-content:center;
+  font-size:52px; color:#fff; margin-bottom:32px;
+  animation: successBounce 0.6s ease;
+  box-shadow: 0 16px 48px rgba(245,158,11,0.3);
+}
+@keyframes successBounce { 0%{transform:scale(0);} 50%{transform:scale(1.15);} 100%{transform:scale(1);} }
+.success-page h2 { font-size:28px; font-weight:900; margin-bottom:12px; }
+.success-page p { color:var(--fg2); font-size:16px; max-width:400px; }
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.6);
+  backdrop-filter:blur(4px); z-index:100;
+  display:none; align-items:center; justify-content:center;
+}
+.modal-overlay.active { display:flex; }
+.modal-box {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:32px; width:560px; max-width:92vw;
+  max-height:88vh; overflow-y:auto;
+  animation: modalIn 0.3s ease;
+}
+@keyframes modalIn { from{transform:scale(0.9);opacity:0;} to{transform:scale(1);opacity:1;} }
+.modal-box h3 { font-size:20px; font-weight:700; margin-bottom:20px; }
+.camera-view {
+  width:100%; max-width:400px; aspect-ratio:4/3;
+  background:#000; border-radius:16px; overflow:hidden;
+  margin:0 auto; position:relative;
+}
+.camera-view video { width:100%; height:100%; object-fit:cover; }
+.camera-timer {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:72px; font-weight:900; color:var(--accent); background:rgba(0,0,0,0.4);
+}
+.exam-sidebar {
+  width:220px; position:fixed; left:16px; top:50%;
+  transform:translateY(-50%); background:var(--card);
+  border:1px solid var(--border); border-radius:16px;
+  padding:20px; z-index:60;
+}
+.exam-sidebar h4 { font-size:13px; color:var(--fg2); margin-bottom:16px; font-weight:700; }
+.exam-stat { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.exam-stat .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.exam-stat span { font-size:13px; font-weight:600; }
+.exam-stat .num { margin-right:auto; font-weight:900; color:var(--accent); }
+/* ---- شريط الوقت المتبقي في الامتحان ---- */
+.exam-timer-bar { margin-top:16px; padding-top:12px; border-top:1px solid var(--border); }
+.exam-timer-bar .time-display { font-size:20px; font-weight:900; text-align:center; color:var(--accent); }
+.exam-timer-bar .time-label { font-size:11px; color:var(--fg2); text-align:center; margin-top:2px; }
+.exam-timer-bar .progress-track { background:var(--border); border-radius:4px; height:6px; margin-top:8px; overflow:hidden; }
+.exam-timer-bar .progress-fill { height:100%; border-radius:4px; background:var(--accent); transition:width 1s linear; }
+.exam-status-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700;
+}
+.badge-done { background:rgba(16,185,129,0.15); color:var(--success); }
+.badge-pending { background:rgba(245,158,11,0.15); color:var(--accent); }
+.badge-missed { background:rgba(239,68,68,0.15); color:var(--danger); }
+.section-title {
+  font-size:22px; font-weight:900; margin-bottom:24px;
+  display:flex; align-items:center; gap:12px;
+}
+.section-title::before {
+  content:''; width:4px; height:28px; border-radius:2px;
+  background:linear-gradient(to bottom,var(--accent),var(--accent2));
+}
+.empty-state { text-align:center; padding:60px 20px; color:var(--fg2); }
+.empty-state i { font-size:48px; margin-bottom:16px; opacity:0.4; }
+.empty-state h3 { font-size:18px; font-weight:700; margin-bottom:8px; color:var(--fg); }
+.empty-state p { font-size:14px; }
+.chart-container { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:24px; }
+.fade-in { animation: fadeIn 0.5s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
+.spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto; }
+@keyframes spin { to{transform:rotate(360deg);} }
+/* ---- بطاقة الدرجات ---- */
+.score-card { background:var(--card2); border-radius:12px; padding:16px; border-right:4px solid var(--accent); margin-bottom:12px; }
+.score-card .sc-header { display:flex; justify-content:space-between; align-items:center; }
+.score-card .sc-subject { font-weight:700; font-size:15px; }
+.score-card .sc-score { font-size:22px; font-weight:900; color:var(--accent); }
+.score-card .sc-bar { margin-top:10px; background:var(--border); border-radius:4px; height:6px; overflow:hidden; }
+.score-card .sc-fill { height:100%; border-radius:4px; transition:width 0.8s ease; }
+/* ---- تنبيهات ---- */
+.notif-dot { width:8px; height:8px; border-radius:50%; background:var(--danger); position:absolute; top:-2px; right:-2px; }
+.notif-item { padding:14px 16px; border-radius:12px; background:var(--bg2); border:1px solid var(--border); margin-bottom:8px; cursor:pointer; transition:border 0.2s; }
+.notif-item:hover { border-color:var(--accent); }
+.notif-item .ni-title { font-weight:700; font-size:14px; }
+.notif-item .ni-time { font-size:12px; color:var(--fg2); margin-top:4px; }
+/* ---- شريط الهمبرغر موبايل ---- */
+.mobile-topbar { display:none; position:fixed; top:0; right:0; left:0; z-index:60; background:var(--card); border-bottom:1px solid var(--border); padding:12px 20px; align-items:center; justify-content:space-between; }
+.hamburger { background:none; border:none; color:var(--fg); font-size:22px; cursor:pointer; padding:4px; }
+.sidebar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:49; }
+.sidebar-overlay.active { display:block; }
+/* ---- تحسينات الاختبار ---- */
+.q-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+.q-nav button { width:36px; height:36px; border-radius:8px; border:1px solid var(--border); background:var(--bg2); color:var(--fg2); font-family:'Cairo'; font-weight:700; font-size:13px; cursor:pointer; transition:all 0.2s; }
+.q-nav button.answered { background:rgba(16,185,129,0.15); border-color:var(--success); color:var(--success); }
+.q-nav button.review { background:rgba(245,158,11,0.15); border-color:var(--accent); color:var(--accent); }
+.q-nav button.current { border-color:var(--info); color:var(--info); }
+/* ---- مؤشر الحالة ---- */
+.online-dot { width:8px; height:8px; border-radius:50%; background:var(--success); display:inline-block; margin-left:6px; box-shadow:0 0 0 2px rgba(16,185,129,0.3); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+/* ---- قائمة كلمات المرور ---- */
+.pass-hint { margin-top:16px; padding:12px 16px; background:var(--bg2); border-radius:10px; border:1px solid var(--border); }
+.pass-hint p { font-size:12px; color:var(--fg2); margin-bottom:8px; font-weight:600; }
+.pass-hint .role-btn { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:8px; background:var(--card2); border:1px solid var(--border); cursor:pointer; margin-bottom:6px; transition:border 0.2s; font-size:13px; font-weight:600; color:var(--fg); }
+.pass-hint .role-btn:hover { border-color:var(--accent); color:var(--accent); }
+.pass-hint .role-btn:last-child { margin-bottom:0; }
+@media(max-width:768px) {
+  .sidebar { transform:translateX(100%); transition:transform 0.3s; top:56px; }
+  .sidebar.open { transform:translateX(0); }
+  .main-content { margin-right:0; padding:20px; padding-top:80px; }
+  .exam-sidebar { display:none; }
+  .login-card { padding:32px 24px; }
+  .mobile-topbar { display:flex; }
+}
+/* تصميم صفحة الدرجات */
+.result-summary { background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:16px; padding:28px; color:#fff; text-align:center; margin-bottom:24px; }
+.result-summary .rs-score { font-size:56px; font-weight:900; }
+.result-summary .rs-label { font-size:14px; opacity:0.85; margin-top:4px; }
+/* شريط البحث */
+.search-bar { display:flex; align-items:center; gap:10px; background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:0 16px; margin-bottom:20px; }
+.search-bar i { color:var(--fg2); }
+.search-bar input { border:none; background:transparent; padding:13px 8px; color:var(--fg); font-family:'Cairo'; font-size:14px; outline:none; flex:1; }
+/* ---- الجدول الدراسي ---- */
+.schedule-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
+.schedule-item { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:14px; border-top:3px solid; }
+.schedule-item.arabic { border-top-color:#f59e0b; }
+.schedule-item.english { border-top-color:#06b6d4; }
+.schedule-item.math { border-top-color:#10b981; }
+.schedule-item.physics { border-top-color:#8b5cf6; }
+.schedule-item.chemistry { border-top-color:#ef4444; }
+.schedule-item.bio { border-top-color:#ec4899; }
+.schedule-item .si-day { font-size:11px; color:var(--fg2); font-weight:600; }
+.schedule-item .si-subject { font-size:14px; font-weight:700; margin-top:4px; }
+.schedule-item .si-time { font-size:12px; color:var(--fg2); margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="bg-animated"></div>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+<!-- تسجيل الدخول -->
+<div id="loginPage" class="page active">
+  <div style="display:flex;justify-content:center;align-items:center;min-height:100vh;width:100%;position:relative;z-index:1;padding:20px;">
+    <div class="login-card fade-in">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+        <h1>نظام إدارة التعليم</h1>
+        <p>وزارة التربية والتعليم</p>
+      </div>
+      <div class="form-group">
+        <label>اسم المستخدم</label>
+        <i class="fas fa-user input-icon"></i>
+        <input type="text" id="loginUser" placeholder="أدخل اسم المستخدم" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>كلمة المرور</label>
+        <i class="fas fa-lock input-icon"></i>
+        <input type="password" id="loginPass" placeholder="أدخل كلمة المرور" autocomplete="current-password">
+      </div>
+      <div style="display:flex;justify-content:flex-start;margin-top:-8px;margin-bottom:20px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--fg2);">
+          <input type="checkbox" id="showPass" style="display:none;" onchange="togglePassView()">
+          <span id="showPassIcon" style="color:var(--fg2);"><i class="fas fa-eye"></i></span>
+          إظهار كلمة المرور
+        </label>
+      </div>
+      <button class="btn btn-primary" onclick="handleLogin()">
+        <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+      </button>
+      <!-- أدوار سريعة للتجربة -->
+      <div class="pass-hint">
+        <p><i class="fas fa-info-circle"></i> تسجيل دخول سريع:</p>
+        <div class="role-btn" onclick="quickLogin('republic')"><i class="fas fa-landmark" style="color:var(--accent);"></i> الجمهورية</div>
+        <div class="role-btn" onclick="quickLogin('governorate')"><i class="fas fa-city" style="color:var(--info);"></i> المحافظة</div>
+        <div class="role-btn" onclick="quickLogin('department')"><i class="fas fa-building-columns" style="color:var(--success);"></i> الادارة</div>
+        <div class="role-btn" onclick="quickLogin('school')"><i class="fas fa-school" style="color:#8b5cf6;"></i> المدرسة</div>
+        <div class="role-btn" onclick="quickLogin('student')"><i class="fas fa-user-graduate" style="color:#ec4899;"></i> طالب (تسجيل جديد)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- تسجيل الطالب -->
+<div id="registerPage" class="page">
+  <div style="display:flex;justify-content:center;align-items:center;min-height:100vh;width:100%;position:relative;z-index:1;padding:20px;">
+    <div class="login-card fade-in" style="width:520px;">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="fas fa-user-plus"></i></div>
+        <h1>تسجيل طالب جديد</h1>
+        <p>أدخل بياناتك للتسجيل في النظام</p>
+      </div>
+      <div class="form-group">
+        <label>الاسم رباعي</label>
+        <i class="fas fa-id-card input-icon"></i>
+        <input type="text" id="regName" placeholder="الاسم الأول والأب والجد والعائلة">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label>السن</label>
+          <i class="fas fa-birthday-cake input-icon"></i>
+          <input type="number" id="regAge" placeholder="العمر" min="14" max="25">
+        </div>
+        <div class="form-group">
+          <label>الجنس</label>
+          <i class="fas fa-venus-mars input-icon"></i>
+          <select id="regGender" style="padding-right:44px;padding-left:16px;">
+            <option value="">-- اختر --</option>
+            <option value="ذكر">ذكر</option>
+            <option value="أنثى">أنثى</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>رقم شهادة الميلاد</label>
+        <i class="fas fa-file-alt input-icon"></i>
+        <input type="text" id="regBirthCert" placeholder="رقم شهادة الميلاد">
+      </div>
+      <div class="form-group">
+        <label>الرقم القومي</label>
+        <i class="fas fa-id-badge input-icon"></i>
+        <input type="text" id="regNational" placeholder="14 رقم" maxlength="14">
+      </div>
+      <div class="form-group">
+        <label>المدرسة</label>
+        <i class="fas fa-school input-icon"></i>
+        <select id="regSchool" style="padding-right:44px;padding-left:16px;">
+          <option value="">-- اختر المدرسة --</option>
+          <option>مدرسة النور الثانوية</option>
+          <option>مدرسة الفلاح الثانوية</option>
+          <option>مدرسة المستقبل الثانوية</option>
+          <option>مدرسة الامتياز الثانوية</option>
+          <option>مدرسة العاصمة الثانوية</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>الصورة الشخصية</label>
+        <input type="file" id="regPhoto" accept="image/*" style="padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;color:var(--fg);width:100%;font-family:'Cairo';">
+      </div>
+      <div class="form-group">
+        <label>استمارة التسجيل (اختياري)</label>
+        <input type="file" id="regForm" accept="image/*,.pdf" style="padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;color:var(--fg);width:100%;font-family:'Cairo';">
+      </div>
+      <button class="btn btn-primary" onclick="handleRegister()">
+        <i class="fas fa-paper-plane"></i> إرسال الطلب
+      </button>
+      <button class="btn btn-secondary" style="margin-top:12px;" onclick="showPage('loginPage')">
+        <i class="fas fa-arrow-right"></i> رجوع
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- انتظار الموافقة -->
+<div id="pendingPage" class="page">
+  <div class="success-page">
+    <div class="big-icon"><i class="fas fa-hourglass-half"></i></div>
+    <h2>شكراً لك</h2>
+    <p>تم استلام طلبك وسيتم مراجعته في أسرع وقت - طلبك في قيد انتظار موافقة المسؤولين</p>
+    <div style="margin-top:24px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2);">
+      <span class="online-dot"></span> جاري المعالجة...
+    </div>
+  </div>
+</div>
+
+<!-- التحقق من الهوية -->
+<div id="identityPage" class="page">
+  <div class="success-page" style="flex-direction:column;gap:24px;">
+    <h2 style="font-size:22px;">التحقق من الهوية</h2>
+    <p style="color:var(--fg2);font-size:14px;text-align:center;">سيتم التقاط صورة للتحقق من هويتك</p>
+    <div class="camera-view" id="cameraView">
+      <video id="cameraVideo" autoplay playsinline></video>
+      <div class="camera-timer" id="cameraTimer" style="display:none;">5</div>
+    </div>
+    <canvas id="cameraCanvas" style="display:none;"></canvas>
+    <div class="spinner" id="cameraSpinner"></div>
+    <p style="font-size:12px;color:var(--fg2);">يرجى النظر للكاميرا والبقاء ثابتاً</p>
+  </div>
+</div>
+
+<!-- لوحة الطالب -->
+<div id="studentDashboard" class="page">
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="toggleMobileSidebar('studentSidebar')"><i class="fas fa-bars"></i></button>
+    <span style="font-weight:700;font-size:14px;">نظام التعليم</span>
+    <div style="position:relative;">
+      <button class="hamburger" onclick="showStudentSection('notifications')"><i class="fas fa-bell"></i></button>
+      <span class="notif-dot" id="studentNotifDot"></span>
+    </div>
+  </div>
+  <aside class="sidebar" id="studentSidebar">
+    <div class="sidebar-header">
+      <div class="s-logo"><i class="fas fa-graduation-cap"></i></div>
+      <div class="s-info">
+        <h3 id="studentNameSidebar">الطالب</h3>
+        <span>طالب - ثانوية عامة</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showStudentSection('home');closeMobileSidebar()">
+        <i class="fas fa-home"></i> الرئيسية
+      </div>
+      <div class="nav-item" onclick="showStudentSection('exam');closeMobileSidebar()">
+        <i class="fas fa-file-alt"></i> الامتحانات
+      </div>
+      <div class="nav-item" onclick="showStudentSection('results');closeMobileSidebar()">
+        <i class="fas fa-chart-line"></i> نتائجي
+      </div>
+      <div class="nav-item" onclick="showStudentSection('schedule');closeMobileSidebar()">
+        <i class="fas fa-calendar-alt"></i> الجدول الدراسي
+      </div>
+      <div class="nav-item" onclick="showStudentSection('notifications');closeMobileSidebar()">
+        <i class="fas fa-bell"></i> التنبيهات
+        <span id="studentNotifCount" style="margin-right:auto;background:var(--danger);color:#fff;border-radius:20px;padding:2px 8px;font-size:11px;">3</span>
+      </div>
+      <div class="nav-item" onclick="showStudentSection('appeals');closeMobileSidebar()">
+        <i class="fas fa-gavel"></i> تظلمات الشهادة
+      </div>
+      <div class="nav-item" onclick="showStudentSection('settings');closeMobileSidebar()">
+        <i class="fas fa-cog"></i> الاعدادات
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="studentAvatarSidebar">ط</div>
+        <div>
+          <div class="user-name" id="studentNameSidebarFooter">الطالب</div>
+          <div class="user-role">ثانوية عامة</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <main class="main-content" id="studentMainContent"></main>
+</div>
+
+<!-- لوحة الجمهورية -->
+<div id="republicDashboard" class="page">
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="toggleMobileSidebar('repSidebar')"><i class="fas fa-bars"></i></button>
+    <span style="font-weight:700;font-size:14px;">الجمهورية</span>
+    <div></div>
+  </div>
+  <aside class="sidebar" id="repSidebar">
+    <div class="sidebar-header">
+      <div class="s-logo"><i class="fas fa-landmark"></i></div>
+      <div class="s-info"><h3>وزارة التربية والتعليم</h3><span>مستوى الجمهورية</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showRepublicSection('exams');closeMobileSidebar()"><i class="fas fa-file-alt"></i> الامتحانات</div>
+      <div class="nav-item" onclick="showRepublicSection('governorates');closeMobileSidebar()"><i class="fas fa-map"></i> المحافظات</div>
+      <div class="nav-item" onclick="showRepublicSection('statistics');closeMobileSidebar()"><i class="fas fa-chart-pie"></i> الاحصائيات</div>
+      <div class="nav-item" onclick="showRepublicSection('settings');closeMobileSidebar()"><i class="fas fa-cog"></i> الاعدادات</div>
+      <div class="nav-item" onclick="showRepublicSection('backup');closeMobileSidebar()"><i class="fas fa-database"></i> النسخة الاحتياطية</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" style="background:linear-gradient(135deg,var(--info),#0284c7);">ج</div>
+        <div><div class="user-name" id="repUserName">المستخدم</div><div class="user-role">مستوى جمهورية</div></div>
+      </div>
+    </div>
+  </aside>
+  <main class="main-content" id="republicMainContent"></main>
+</div>
+
+<!-- لوحة المحافظة -->
+<div id="govDashboard" class="page">
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="toggleMobileSidebar('govSidebar')"><i class="fas fa-bars"></i></button>
+    <span style="font-weight:700;font-size:14px;">المحافظة</span>
+    <div></div>
+  </div>
+  <aside class="sidebar" id="govSidebar">
+    <div class="sidebar-header">
+      <div class="s-logo"><i class="fas fa-city"></i></div>
+      <div class="s-info"><h3>المحافظة</h3><span>إدارة المحافظة</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showGovSection('governorate');closeMobileSidebar()"><i class="fas fa-building"></i> نظرة عامة</div>
+      <div class="nav-item" onclick="showGovSection('departments');closeMobileSidebar()"><i class="fas fa-sitemap"></i> الادارات</div>
+      <div class="nav-item" onclick="showGovSection('settings');closeMobileSidebar()"><i class="fas fa-cog"></i> الاعدادات</div>
+      <div class="nav-item" onclick="showGovSection('backup');closeMobileSidebar()"><i class="fas fa-database"></i> النسخة الاحتياطية</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" style="background:linear-gradient(135deg,var(--success),#059669);">م</div>
+        <div><div class="user-name" id="govUserName">المستخدم</div><div class="user-role">مستوى محافظة</div></div>
+      </div>
+    </div>
+  </aside>
+  <main class="main-content" id="govMainContent"></main>
+</div>
+
+<!-- لوحة الادارة -->
+<div id="deptDashboard" class="page">
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="toggleMobileSidebar('deptSidebar')"><i class="fas fa-bars"></i></button>
+    <span style="font-weight:700;font-size:14px;">الادارة</span>
+    <div></div>
+  </div>
+  <aside class="sidebar" id="deptSidebar">
+    <div class="sidebar-header">
+      <div class="s-logo"><i class="fas fa-building-columns"></i></div>
+      <div class="s-info"><h3>الادارة التعليمية</h3><span>الادارة</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showDeptSection('reports');closeMobileSidebar()"><i class="fas fa-chart-bar"></i> التقارير الشاملة</div>
+      <div class="nav-item" onclick="showDeptSection('appeals');closeMobileSidebar()"><i class="fas fa-gavel"></i> التظلمات</div>
+      <div class="nav-item" onclick="showDeptSection('schools');closeMobileSidebar()"><i class="fas fa-school"></i> المدارس</div>
+      <div class="nav-item" onclick="showDeptSection('settings');closeMobileSidebar()"><i class="fas fa-cog"></i> الاعدادات</div>
+      <div class="nav-item" onclick="showDeptSection('backup');closeMobileSidebar()"><i class="fas fa-database"></i> النسخة الاحتياطية</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">إ</div>
+        <div><div class="user-name" id="deptUserName">المستخدم</div><div class="user-role">مستوى ادارة</div></div>
+      </div>
+    </div>
+  </aside>
+  <main class="main-content" id="deptMainContent"></main>
+</div>
+
+<!-- لوحة المدرسة -->
+<div id="schoolDashboard" class="page">
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="toggleMobileSidebar('schoolSidebar')"><i class="fas fa-bars"></i></button>
+    <span style="font-weight:700;font-size:14px;">المدرسة</span>
+    <div></div>
+  </div>
+  <aside class="sidebar" id="schoolSidebar">
+    <div class="sidebar-header">
+      <div class="s-logo"><i class="fas fa-school"></i></div>
+      <div class="s-info"><h3>المدرسة</h3><span>إدارة المدرسة</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showSchoolSection('backup');closeMobileSidebar()"><i class="fas fa-database"></i> النسخة الاحتياطية</div>
+      <div class="nav-item" onclick="showSchoolSection('correctors');closeMobileSidebar()"><i class="fas fa-user-check"></i> المصححين</div>
+      <div class="nav-item" onclick="showSchoolSection('settings');closeMobileSidebar()"><i class="fas fa-cog"></i> الاعدادات</div>
+      <div class="nav-item" onclick="showSchoolSection('approvals');closeMobileSidebar()"><i class="fas fa-clipboard-check"></i> السجل - الموافقة</div>
+      <div class="nav-item" onclick="showSchoolSection('appeals');closeMobileSidebar()"><i class="fas fa-gavel"></i> التظلمات</div>
+      <div class="nav-item" onclick="showSchoolSection('problems');closeMobileSidebar()"><i class="fas fa-exclamation-triangle"></i> مشاكل الطلاب</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#ec4899,#db2777);">م</div>
+        <div><div class="user-name" id="schoolUserName">المستخدم</div><div class="user-role">مستوى مدرسة</div></div>
+      </div>
+    </div>
+  </aside>
+  <main class="main-content" id="schoolMainContent"></main>
+</div>
+
+<!-- صفحة الامتحان -->
+<div id="examPage" class="page" style="justify-content:center;align-items:flex-start;">
+  <div style="width:100%;max-width:800px;padding:40px;position:relative;z-index:1;margin:0 auto;">
+    <div id="examContent"></div>
+  </div>
+  <div class="exam-sidebar" id="examStatsBar" style="display:none;">
+    <h4>حالة الأسئلة</h4>
+    <div class="exam-stat"><div class="dot" style="background:var(--fg2);"></div><span>الكل</span><span class="num" id="exTotal">0</span></div>
+    <div class="exam-stat"><div class="dot" style="background:var(--success);"></div><span>تم الإجابة</span><span class="num" id="exAnswered">0</span></div>
+    <div class="exam-stat"><div class="dot" style="background:var(--accent);"></div><span>قيد المراجعة</span><span class="num" id="exReview">0</span></div>
+    <div class="exam-stat"><div class="dot" style="background:var(--danger);"></div><span>لم يُجب</span><span class="num" id="exUnanswered">0</span></div>
+    <div class="exam-timer-bar">
+      <div class="time-display" id="examTimeDisplay">00:00</div>
+      <div class="time-label">الوقت المتبقي</div>
+      <div class="progress-track"><div class="progress-fill" id="examTimerProgress" style="width:100%;"></div></div>
+    </div>
+    <button class="btn btn-danger btn-sm" style="width:100%;margin-top:16px;" onclick="confirmFinishExam()">
+      <i class="fas fa-flag-checkered"></i> إنهاء الامتحان
+    </button>
+  </div>
+</div>
+
+<!-- نهاية الامتحان -->
+<div id="examEndPage" class="page">
+  <div class="success-page">
+    <div class="big-icon" style="background:linear-gradient(135deg,var(--success),#059669);"><i class="fas fa-check-double"></i></div>
+    <h2>تم الانتهاء</h2>
+    <p style="font-size:18px;font-weight:700;color:var(--accent);margin-bottom:8px;">عاش يا بطل - عملت اللي عليك!</p>
+    <p>وبالتوفيق في الامتحانات الجاية</p>
+    <div id="examSummary" style="margin-top:24px;width:100%;max-width:400px;"></div>
+    <button class="btn btn-primary" style="margin-top:24px;width:auto;" onclick="showPage('studentDashboard');showStudentSection('results');">
+      <i class="fas fa-chart-line"></i> عرض النتيجة
+    </button>
+  </div>
+</div>
+
+<!-- مودال -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<!-- تنبيه -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* =============== كلمات المرور =============== */
+const PASSWORDS = {
+  republic:    '#Lms0*t',
+  governorate: '#TsLmn*',
+  department:  'balt #',
+  school:      'mIsh156*'
+};
+
+const SUBJECTS = ['اللغة العربية', 'اللغة الأجنبية', 'الرياضيات'];
+
+/* =============== بيانات واقعية =============== */
+const GOV_DATA = [];
+
+const DEPT_DATA = {};
+
+const SCHOOL_DATA = [];
+
+const DEPT_SUMMARY = { students:0, examined:0, missed:0, appeals:0 };
+const APPEAL_COST  = 250;
+
+/* =============== الامتحانات =============== */
+let mockExams = [];
+
+const mockQuestions = {};
+
+/* =============== حالة التطبيق =============== */
+let state = {
+  currentUser:     null,
+  currentRole:     null,
+  fontSize:        16,
+  nightMode:       false,
+  examTimer:       null,
+  examCountdown:   null,
+  examEndTime:     null,
+  examTotalTime:   0,
+  examAnswers:     {},
+  examReviewSet:   new Set(),
+  currentExamId:   null,
+  notifications:   []
+};
+
+/* =============== تسجيل دخول سريع =============== */
+function quickLogin(role) {
+  const userField = document.getElementById('loginUser');
+  const passField = document.getElementById('loginPass');
+  const map = {
+    republic:    { user:'admin', pass: PASSWORDS.republic },
+    governorate: { user:'gov',   pass: PASSWORDS.governorate },
+    department:  { user:'dept',  pass: PASSWORDS.department },
+    school:      { user:'school',pass: PASSWORDS.school },
+    student:     { user:'طالب', pass: 'any' }
+  };
+  if (map[role]) {
+    userField.value = map[role].user;
+    passField.value = map[role].pass;
+    if (role === 'student') {
+      passField.value = 'student_test';
+    }
+    setTimeout(handleLogin, 200);
+  }
+}
+
+function togglePassView() {
+  const cb   = document.getElementById('showPass');
+  const pass = document.getElementById('loginPass');
+  pass.type  = cb.checked ? 'text' : 'password';
+}
+
+/* =============== وظائف مساعدة =============== */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  closeMobileSidebar();
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.className = 'toast toast-' + type;
+  t.innerHTML = '<i class="fas fa-' + (type==='success'?'check-circle':type==='error'?'times-circle':'info-circle') + '"></i> ' + msg;
+  setTimeout(() => t.classList.add('show'), 50);
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function showModal(html) {
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
+document.getElementById('modalOverlay').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+
+function setActiveNav(sidebar, idx) {
+  sidebar.querySelectorAll('.nav-item').forEach((n,i) => n.classList.toggle('active', i===idx));
+}
+
+/* =============== موبايل سايدبار =============== */
+function toggleMobileSidebar(id) {
+  const sb  = document.getElementById(id);
+  const ov  = document.getElementById('sidebarOverlay');
+  const isOpen = sb.classList.contains('open');
+  if (isOpen) { sb.classList.remove('open'); ov.classList.remove('active'); }
+  else { sb.classList.add('open'); ov.classList.add('active'); }
+}
+function closeMobileSidebar() {
+  document.querySelectorAll('.sidebar').forEach(s => s.classList.remove('open'));
+  document.getElementById('sidebarOverlay').classList.remove('active');
+}
+
+/* =============== تسجيل الدخول =============== */
+function handleLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  if (!user || !pass) { showToast('يرجى إدخال اسم المستخدم وكلمة المرور','error'); return; }
+
+  state.currentUser = user;
+
+  if (pass === PASSWORDS.republic) {
+    state.currentRole = 'republic';
+    document.getElementById('repUserName').textContent = user;
+    doIdentityCheck(() => { showPage('republicDashboard'); showRepublicSection('exams'); });
+  } else if (pass === PASSWORDS.governorate) {
+    state.currentRole = 'governorate';
+    document.getElementById('govUserName').textContent = user;
+    doIdentityCheck(() => { showPage('govDashboard'); showGovSection('governorate'); });
+  } else if (pass === PASSWORDS.department) {
+    state.currentRole = 'department';
+    document.getElementById('deptUserName').textContent = user;
+    doIdentityCheck(() => { showPage('deptDashboard'); showDeptSection('reports'); });
+  } else if (pass === PASSWORDS.school) {
+    state.currentRole = 'school';
+    document.getElementById('schoolUserName').textContent = user;
+    doIdentityCheck(() => { showPage('schoolDashboard'); showSchoolSection('backup'); });
+  } else {
+    // طالب جديد
+    state.currentRole = 'student';
+    showPage('registerPage');
+  }
+}
+
+/* =============== التحقق من الهوية =============== */
+function doIdentityCheck(callback) {
+  showPage('identityPage');
+  startCamera(callback);
+}
+
+function startCamera(callback) {
+  const video   = document.getElementById('cameraVideo');
+  const timer   = document.getElementById('cameraTimer');
+  const spinner = document.getElementById('cameraSpinner');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode:'user' } })
+    .then(stream => {
+      video.srcObject = stream;
+      let count = 5;
+      timer.style.display = 'flex';
+      timer.textContent = count;
+      spinner.style.display = 'none';
+      const interval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          timer.textContent = count;
+        } else {
+          clearInterval(interval);
+          timer.style.display = 'none';
+          const canvas = document.getElementById('cameraCanvas');
+          canvas.width  = video.videoWidth || 640;
+          canvas.height = video.videoHeight || 480;
+          canvas.getContext('2d').drawImage(video, 0, 0);
+          stream.getTracks().forEach(t => t.stop());
+          spinner.style.display = 'block';
+          showToast('تم التحقق من الهوية بنجاح','success');
+          setTimeout(() => { spinner.style.display = 'none'; callback(); }, 1200);
+        }
+      }, 1000);
+    })
+    .catch(() => {
+      spinner.style.display = 'none';
+      showToast('الكاميرا غير متاحة - تجاوز التحقق','info');
+      setTimeout(callback, 1500);
+    });
+}
+
+/* =============== تسجيل الطالب =============== */
+function handleRegister() {
+  const name   = document.getElementById('regName').value.trim();
+  const age    = document.getElementById('regAge').value;
+  const birth  = document.getElementById('regBirthCert').value.trim();
+  const gender = document.getElementById('regGender').value;
+  const school = document.getElementById('regSchool').value;
+  const natId  = document.getElementById('regNational').value.trim();
+
+  if (!name || !age || !birth || !gender || !school) {
+    showToast('يرجى ملء جميع الحقول المطلوبة','error'); return;
+  }
+  if (name.split(' ').filter(Boolean).length < 3) {
+    showToast('يرجى كتابة الاسم ثلاثياً على الأقل','error'); return;
+  }
+  if (natId && natId.length !== 14) {
+    showToast('الرقم القومي يجب أن يكون 14 رقماً','error'); return;
+  }
+  if (parseInt(age) < 14 || parseInt(age) > 25) {
+    showToast('يرجى إدخال سن صحيح بين 14 و 25','error'); return;
+  }
+
+  state.currentUser = name;
+  showPage('pendingPage');
+
+  // محاكاة الموافقة التلقائية
+  setTimeout(() => {
+    document.getElementById('studentNameSidebar').textContent = name;
+    document.getElementById('studentNameSidebarFooter').textContent = name;
+    document.getElementById('studentAvatarSidebar').textContent = name.charAt(0);
+    showPage('studentDashboard');
+    showStudentSection('home');
+    showToast('تمت الموافقة على تسجيلك - مرحباً بك','success');
+  }, 3000);
+}
+
+/* =============== أقسام الطالب =============== */
+function showStudentSection(section) {
+  const main    = document.getElementById('studentMainContent');
+  const sidebar = document.getElementById('studentSidebar');
+  const secs    = ['home','exam','results','schedule','notifications','appeals','settings'];
+  setActiveNav(sidebar, secs.indexOf(section));
+
+  if      (section==='home')          renderStudentHome(main);
+  else if (section==='exam')          renderStudentExam(main);
+  else if (section==='results')       renderStudentResults(main);
+  else if (section==='schedule')      renderStudentSchedule(main);
+  else if (section==='notifications') renderStudentNotifications(main);
+  else if (section==='appeals')       renderStudentAppeals(main);
+  else if (section==='settings')      renderStudentSettings(main);
+}
+
+/* ---- الرئيسية ---- */
+function renderStudentHome(main) {
+  const name = state.currentUser || 'الطالب';
+  const taken = mockExams.filter(e=>e.taken).length;
+  const available = mockExams.filter(e=>e.status==='available'&&!e.taken).length;
+  const unreadNotifs = state.notifications.filter(n=>!n.read).length;
+  main.innerHTML = `<div class="fade-in">
+    <div style="margin-bottom:28px;">
+      <h2 style="font-size:26px;font-weight:900;">مرحباً، ${name} 👋</h2>
+      <p style="color:var(--fg2);margin-top:4px;">هذه نظرة عامة على حسابك</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px;">
+      <div class="stat-card" onclick="showStudentSection('exam')" style="cursor:pointer;">
+        <div class="stat-icon" style="background:rgba(245,158,11,0.15);color:var(--accent);"><i class="fas fa-file-alt"></i></div>
+        <h4>امتحانات متاحة</h4>
+        <div class="stat-num">${available}</div>
+        <div class="stat-sub">اضغط للدخول</div>
+      </div>
+      <div class="stat-card" onclick="showStudentSection('results')" style="cursor:pointer;">
+        <div class="stat-icon" style="background:rgba(16,185,129,0.15);color:var(--success);"><i class="fas fa-check-circle"></i></div>
+        <h4>امتحانات أكملتها</h4>
+        <div class="stat-num">${taken}</div>
+        <div class="stat-sub">اعرض النتائج</div>
+      </div>
+      <div class="stat-card" onclick="showStudentSection('notifications')" style="cursor:pointer;">
+        <div class="stat-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);"><i class="fas fa-bell"></i></div>
+        <h4>تنبيهات جديدة</h4>
+        <div class="stat-num">${unreadNotifs}</div>
+        <div class="stat-sub">اعرض التنبيهات</div>
+      </div>
+      <div class="stat-card" onclick="showStudentSection('appeals')" style="cursor:pointer;">
+        <div class="stat-icon" style="background:rgba(6,182,212,0.15);color:var(--info);"><i class="fas fa-gavel"></i></div>
+        <h4>التظلمات</h4>
+        <div class="stat-num">0</div>
+        <div class="stat-sub">تقديم تظلم</div>
+      </div>
+    </div>
+    <div class="stat-card" style="margin-bottom:24px;">
+      <div class="section-title" style="font-size:16px;margin-bottom:16px;">الامتحانات القادمة</div>
+      ${mockExams.map(e=>`
+        <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);">
+          <div style="width:40px;height:40px;border-radius:10px;background:rgba(245,158,11,0.15);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">
+            <i class="fas fa-book"></i></div>
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:14px;">${e.subject}</div>
+            <div style="font-size:12px;color:var(--fg2);">${e.questions} أسئلة - ${e.duration} دقائق</div>
+          </div>
+          <span class="exam-status-badge ${e.taken?'badge-done':e.status==='available'?'badge-pending':'badge-missed'}">
+            ${e.taken?'<i class="fas fa-check"></i> مكتمل':e.status==='available'?'<i class="fas fa-play"></i> متاح':'<i class="fas fa-clock"></i> قادم'}
+          </span>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---- الامتحانات ---- */
+function renderStudentExam(main) {
+  const available = mockExams.find(e => e.status==='available' && !e.taken);
+  if (!available) {
+    const upcoming = mockExams.find(e => e.status==='upcoming');
+    main.innerHTML = `<div class="fade-in"><div class="section-title">الامتحانات</div>
+      <div class="empty-state"><i class="fas fa-search"></i>
+        <h3>لا توجد امتحانات متاحة الآن</h3>
+        <p>سيتم إشعارك عند توفر امتحان جديد</p>
+        ${upcoming?`<div style="margin-top:24px;padding:16px;background:var(--card);border-radius:12px;display:inline-block;text-align:right;">
+          <p style="font-size:13px;color:var(--fg2);margin-bottom:4px;">الامتحان القادم:</p>
+          <p style="font-weight:700;">${upcoming.subject}</p></div>`:''}
+      </div></div>`;
+    return;
+  }
+  main.innerHTML = `<div class="fade-in"><div class="section-title">الامتحانات</div>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+    ${mockExams.map(e => `
+      <div class="stat-card" style="border-right:4px solid ${e.taken?'var(--success)':e.status==='available'?'var(--accent)':'var(--border)'};">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="width:48px;height:48px;border-radius:12px;background:rgba(245,158,11,0.15);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
+            <i class="fas fa-file-alt"></i></div>
+          <div style="flex:1;">
+            <h3 style="font-size:17px;font-weight:700;">${e.subject}</h3>
+            <p style="color:var(--fg2);font-size:13px;margin-top:2px;">${e.questions} أسئلة • مدة ${e.duration} دقائق</p>
+          </div>
+          <div>
+            ${e.taken
+              ? `<span class="exam-status-badge badge-done"><i class="fas fa-check"></i> مكتمل</span>`
+              : e.status==='available'
+              ? `<button class="btn btn-primary" style="width:auto;padding:10px 20px;" onclick="startExam(${e.id})"><i class="fas fa-play"></i> ابدأ</button>`
+              : `<span class="exam-status-badge badge-missed"><i class="fas fa-clock"></i> قادم</span>`
+            }
+          </div>
+        </div>
+      </div>`).join('')}
+    </div></div>`;
+}
+
+/* ---- النتائج ---- */
+function renderStudentResults(main) {
+  const takenExams = mockExams.filter(e => e.taken);
+  if (!takenExams.length) {
+    main.innerHTML = `<div class="fade-in"><div class="section-title">نتائجي</div>
+      <div class="empty-state"><i class="fas fa-chart-line"></i>
+        <h3>لا توجد نتائج بعد</h3><p>أكمل الامتحانات لعرض نتائجك</p></div></div>`;
+    return;
+  }
+  const totalScore = takenExams.reduce((s,e) => s + (e.score||0), 0);
+  const avgScore   = Math.round(totalScore / takenExams.length);
+  main.innerHTML = `<div class="fade-in"><div class="section-title">نتائجي</div>
+    <div class="result-summary">
+      <div class="rs-score">${avgScore}%</div>
+      <div class="rs-label">المتوسط العام</div>
+      <div style="margin-top:12px;font-size:13px;opacity:0.8;">${takenExams.length} امتحان مكتمل</div>
+    </div>
+    ${takenExams.map(e => {
+      const sc    = e.score || 0;
+      const color = sc>=80?'var(--success)':sc>=60?'var(--accent)':'var(--danger)';
+      return `<div class="score-card">
+        <div class="sc-header">
+          <span class="sc-subject">${e.subject}</span>
+          <span class="sc-score" style="color:${color};">${sc}%</span>
+        </div>
+        <div style="font-size:12px;color:var(--fg2);margin-top:4px;">${e.questions} سؤال</div>
+        <div class="sc-bar"><div class="sc-fill" style="width:${sc}%;background:${color};"></div></div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+/* ---- الجدول الدراسي ---- */
+function renderStudentSchedule(main) {
+  const schedule = [];
+  main.innerHTML = `<div class="fade-in"><div class="section-title">الجدول الدراسي</div>
+    ${schedule.length === 0
+      ? `<div class="empty-state"><i class="fas fa-calendar-alt"></i><h3>لا يوجد جدول بعد</h3><p>سيظهر الجدول الدراسي هنا عند إضافته</p></div>`
+      : `<div class="schedule-grid">${schedule.map(s=>`
+      <div class="schedule-item ${s.cls}">
+        <div class="si-day">${s.day}</div>
+        <div class="si-subject">${s.subject}</div>
+        <div class="si-time"><i class="fas fa-clock"></i> ${s.time}</div>
+      </div>`).join('')}
+    </div>`}
+  </div>`;
+}
+
+/* ---- التنبيهات ---- */
+function renderStudentNotifications(main) {
+  // تحديد كلها كمقروءة
+  state.notifications.forEach(n => n.read = true);
+  document.getElementById('studentNotifCount').style.display='none';
+  document.getElementById('studentNotifDot').style.display='none';
+
+  main.innerHTML = `<div class="fade-in"><div class="section-title">التنبيهات</div>
+    ${state.notifications.map((n,i) => `
+      <div class="notif-item" id="notif${i}">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:36px;height:36px;border-radius:50%;background:rgba(245,158,11,0.15);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
+            <i class="fas fa-bell"></i></div>
+          <div style="flex:1;">
+            <div class="ni-title">${n.title}</div>
+            <div class="ni-time"><i class="fas fa-clock"></i> ${n.time}</div>
+          </div>
+          <button class="btn btn-sm btn-secondary" onclick="deleteNotif(${i})" title="حذف"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>`).join('')}
+    <div style="margin-top:16px;">
+      <button class="btn btn-secondary btn-sm" onclick="state.notifications=[];renderStudentNotifications(document.getElementById('studentMainContent'))">
+        <i class="fas fa-trash"></i> حذف الكل
+      </button>
+    </div>
+  </div>`;
+}
+
+function deleteNotif(i) {
+  state.notifications.splice(i,1);
+  renderStudentNotifications(document.getElementById('studentMainContent'));
+  showToast('تم حذف التنبيه','info');
+}
+
+/* ---- التظلمات ---- */
+function renderStudentAppeals(main) {
+  main.innerHTML = `<div class="fade-in"><div class="section-title">تظلمات الشهادة</div>
+    <div class="stat-card" style="max-width:550px;">
+      <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:13px;">
+        <i class="fas fa-info-circle" style="color:var(--accent);"></i>
+        تكلفة التظلم لكل مادة: <strong>${APPEAL_COST} جنيه مصري</strong>
+      </div>
+      <div class="form-group"><label>اختر المادة</label>
+        <select id="appealSubject" style="padding-right:16px;"><option value="">-- اختر المادة --</option>
+          ${SUBJECTS.map(s=>`<option value="${s}">${s}</option>`).join('')}
+        </select></div>
+      <div class="form-group"><label>رقم التسجيل</label>
+        <i class="fas fa-hashtag input-icon"></i>
+        <input type="text" id="appealReg" placeholder="رقم التسجيل"></div>
+      <div class="form-group"><label>رقم بطاقة الائتمان</label>
+        <i class="fas fa-credit-card input-icon"></i>
+        <input type="text" id="appealCard" placeholder="XXXX XXXX XXXX XXXX" maxlength="19" oninput="formatCard(this)"></div>
+      <div class="form-group"><label>المبلغ</label>
+        <input type="text" value="${APPEAL_COST} جنيه مصري" disabled style="opacity:0.6;padding-right:16px;"></div>
+      <div class="form-group"><label>سبب التظلم (اختياري)</label>
+        <textarea id="appealReason" placeholder="اكتب سبب التظلم..."></textarea></div>
+      <button class="btn btn-primary" onclick="submitAppeal()">
+        <i class="fas fa-paper-plane"></i> إرسال التظلم</button>
+    </div></div>`;
+}
+
+function formatCard(el) {
+  let v = el.value.replace(/\D/g,'').substring(0,16);
+  el.value = v.replace(/(.{4})/g,'$1 ').trim();
+}
+
+function submitAppeal() {
+  const subj = document.getElementById('appealSubject').value;
+  const reg  = document.getElementById('appealReg').value.trim();
+  const card = document.getElementById('appealCard').value.trim();
+  if (!subj||!reg||!card) { showToast('يرجى ملء جميع الحقول المطلوبة','error'); return; }
+  if (card.replace(/\s/g,'').length < 16) { showToast('يرجى إدخال رقم بطاقة صحيح','error'); return; }
+  showModal(`
+    <h3><i class="fas fa-check-circle" style="color:var(--success);"></i> تأكيد التظلم</h3>
+    <div style="background:var(--bg2);border-radius:12px;padding:16px;margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+        <span style="color:var(--fg2);">المادة</span><strong>${subj}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+        <span style="color:var(--fg2);">رقم التسجيل</span><strong>${reg}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;">
+        <span style="color:var(--fg2);">المبلغ</span><strong style="color:var(--accent);">${APPEAL_COST} ج.م</strong></div>
+    </div>
+    <p style="font-size:13px;color:var(--fg2);margin-bottom:20px;">سيتم إرسال التظلم للمدرسة والادارة والجمهورية</p>
+    <div style="display:flex;gap:12px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="confirmAppeal('${subj}')"><i class="fas fa-check"></i> تأكيد الدفع والإرسال</button>
+      <button class="btn btn-secondary" onclick="closeModal()">إلغاء</button>
+    </div>`);
+}
+
+function confirmAppeal(subj) {
+  closeModal();
+  showToast(`تم إرسال التظلم لمادة "${subj}" بنجاح`,'success');
+  state.notifications.unshift({ title:`تم قبول تظلمك لمادة ${subj}`, time:'الآن', read:false });
+  document.getElementById('studentNotifCount').style.display='';
+  document.getElementById('studentNotifDot').style.display='';
+  document.getElementById('appealSubject').value='';
+  document.getElementById('appealReg').value='';
+  document.getElementById('appealCard').value='';
+  document.getElementById('appealReason').value='';
+}
+
+/* ---- الإعدادات ---- */
+function renderStudentSettings(main) {
+  main.innerHTML = `<div class="fade-in"><div class="section-title">الإعدادات</div>
+    ${renderSettingsHTML()}
+    <div class="stat-card" style="max-width:450px;margin-top:24px;">
+      <h4 style="font-weight:700;margin-bottom:16px;"><i class="fas fa-user" style="color:var(--accent);"></i> معلومات الحساب</h4>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;">
+        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:700;">
+          ${(state.currentUser||'ط').charAt(0)}</div>
+        <div>
+          <div style="font-weight:700;">${state.currentUser||'الطالب'}</div>
+          <div style="font-size:13px;color:var(--fg2);">طالب - ثانوية عامة</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:12px;" onclick="showToast('تم تحديث البيانات','success')">
+        <i class="fas fa-edit"></i> تعديل البيانات
+      </button>
+      <button class="btn btn-danger" style="width:100%;" onclick="doLogout()">
+        <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+      </button>
+    </div></div>`;
+}
+
+/* =============== الامتحان =============== */
+function startExam(examId) {
+  state.currentExamId  = examId;
+  state.examAnswers    = {};
+  state.examReviewSet  = new Set();
+  showPage('examPage');
+  document.getElementById('examStatsBar').style.display='none';
+  document.getElementById('examContent').innerHTML = `
+    <div class="success-page" style="min-height:60vh;">
+      <div class="big-icon" style="animation-duration:0.8s;"><i class="fas fa-fire"></i></div>
+      <h2 style="color:var(--accent);">انت قدها يا بطل!</h2>
+      <p>استعد لبدء الامتحان، ستبدأ المؤقت فور الضغط على ابدأ</p>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 24px;margin-top:24px;text-align:right;min-width:280px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:var(--fg2);">المادة</span>
+          <strong>${mockExams.find(e=>e.id===examId).subject}</strong></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:var(--fg2);">عدد الأسئلة</span>
+          <strong>${mockExams.find(e=>e.id===examId).questions}</strong></div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--fg2);">المدة</span>
+          <strong>${mockExams.find(e=>e.id===examId).duration} دقائق</strong></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:24px;width:auto;padding:14px 40px;" onclick="loadExamQuestions(${examId})">
+        <i class="fas fa-play"></i> ابدأ الآن</button>
+      <button class="btn btn-secondary" style="margin-top:12px;width:auto;" onclick="showPage('studentDashboard');showStudentSection('exam');">
+        <i class="fas fa-arrow-right"></i> رجوع</button>
+    </div>`;
+}
+
+function loadExamQuestions(examId) {
+  const exam      = mockExams.find(e => e.id === examId);
+  const questions = mockQuestions[exam.subject];
+  const totalMs   = exam.duration * 60 * 1000;
+  state.examEndTime   = Date.now() + totalMs;
+  state.examTotalTime = totalMs;
+
+  document.getElementById('examStatsBar').style.display='block';
+  updateExamStats(exam.questions);
+  startExamCountdown();
+
+  // تنقل بين الأسئلة
+  let currentQ = 0;
+  function renderQ(idx) {
+    currentQ = idx;
+    const q  = questions[idx];
+    // تحديث بطاقات التنقل
+    document.querySelectorAll('.q-nav button').forEach((b,i) => {
+      b.className = '';
+      if (state.examAnswers[i]!==undefined) b.classList.add('answered');
+      if (state.examReviewSet.has(i))       b.classList.add('review');
+      if (i===idx)                           b.classList.add('current');
+    });
+
+    const qArea = document.getElementById('qArea');
+    qArea.innerHTML = `
+      <div class="stat-card fade-in">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h4 style="font-size:16px;font-weight:700;">
+            <span style="color:var(--accent);">سؤال ${idx+1}</span> من ${questions.length}
+          </h4>
+          <button class="btn btn-sm ${state.examReviewSet.has(idx)?'btn-primary':'btn-secondary'}"
+            onclick="toggleReview(${idx},${exam.questions})">
+            <i class="fas fa-flag"></i> ${state.examReviewSet.has(idx)?'إزالة علامة':'وضع علامة'}
+          </button>
+        </div>
+        <p style="font-size:15px;font-weight:600;margin-bottom:20px;line-height:1.7;">${q.q}</p>
+        <div style="display:grid;gap:10px;">
+          ${q.opts.map((opt,j) => {
+            const isSelected = state.examAnswers[idx]===j;
+            return `<label style="display:flex;align-items:center;gap:12px;padding:12px 16px;
+              background:${isSelected?'var(--accent-glow)':'var(--bg2)'};
+              border:1px solid ${isSelected?'var(--accent)':'var(--border)'};
+              border-radius:10px;cursor:pointer;transition:all 0.2s;">
+              <input type="radio" name="q${idx}" value="${j}" ${isSelected?'checked':''}
+                onchange="answerQuestion(${idx},${j},${exam.questions})"
+                style="accent-color:var(--accent);width:18px;height:18px;">
+              <span style="font-size:14px;">${opt}</span></label>`;
+          }).join('')}
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:20px;">
+          <button class="btn btn-secondary btn-sm" onclick="renderQ(${idx-1})" ${idx===0?'disabled style="opacity:0.4;"':''}>
+            <i class="fas fa-chevron-right"></i> السابق</button>
+          ${idx < questions.length-1
+            ? `<button class="btn btn-primary btn-sm" onclick="renderQ(${idx+1})">
+                التالي <i class="fas fa-chevron-left"></i></button>`
+            : `<button class="btn btn-success btn-sm" onclick="confirmFinishExam()">
+                <i class="fas fa-flag-checkered"></i> إنهاء</button>`}
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('examContent').innerHTML = `
+    <div class="fade-in">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <h2 style="font-size:20px;font-weight:900;">${exam.subject}</h2>
+        <button class="btn btn-secondary btn-sm" onclick="showStudentSection('exam')" style="font-size:12px;">
+          <i class="fas fa-times"></i> إنهاء
+        </button>
+      </div>
+      <div class="q-nav" id="qNav">
+        ${questions.map((_,i)=>`<button onclick="renderQ(${i})">${i+1}</button>`).join('')}
+      </div>
+      <div id="qArea"></div>
+    </div>`;
+
+  renderQ(0);
+
+  // الدالة العامة لتحديث بطاقات التنقل
+  window._renderQ = renderQ;
+}
+
+function answerQuestion(qIdx, optIdx, total) {
+  state.examAnswers[qIdx] = optIdx;
+  updateExamStats(total);
+  // تحديث لون الخيارات
+  document.querySelectorAll(`input[name="q${qIdx}"]`).forEach(r => {
+    const label = r.closest('label');
+    const isSelected = parseInt(r.value)===optIdx;
+    label.style.borderColor = isSelected?'var(--accent)':'var(--border)';
+    label.style.background  = isSelected?'var(--accent-glow)':'var(--bg2)';
+  });
+  // تحديث بطاقات التنقل
+  const btn = document.querySelectorAll('.q-nav button')[qIdx];
+  if (btn && !state.examReviewSet.has(qIdx)) { btn.classList.add('answered'); }
+}
+
+function toggleReview(qIdx, total) {
+  if (state.examReviewSet.has(qIdx)) { state.examReviewSet.delete(qIdx); }
+  else { state.examReviewSet.add(qIdx); }
+  if (window._renderQ) window._renderQ(qIdx);
+  updateExamStats(total);
+}
+
+function updateExamStats(total) {
+  const answered = Object.keys(state.examAnswers).length;
+  const review   = state.examReviewSet.size;
+  document.getElementById('exTotal').textContent      = total;
+  document.getElementById('exAnswered').textContent   = answered;
+  document.getElementById('exReview').textContent     = review;
+  document.getElementById('exUnanswered').textContent = Math.max(0, total-answered);
+}
+
+/* ---- مؤقت الامتحان ---- */
+function startExamCountdown() {
+  clearInterval(state.examCountdown);
+  state.examCountdown = setInterval(() => {
+    const remaining = state.examEndTime - Date.now();
+    if (remaining <= 0) {
+      clearInterval(state.examCountdown);
+      finishExam(state.currentExamId);
+      return;
+    }
+    const mins = Math.floor(remaining/60000);
+    const secs = Math.floor((remaining%60000)/1000);
+    const disp = document.getElementById('examTimeDisplay');
+    const prog = document.getElementById('examTimerProgress');
+    if (disp) {
+      disp.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+      disp.style.color = remaining < 60000 ? 'var(--danger)' : 'var(--accent)';
+    }
+    if (prog) {
+      const pct = (remaining / state.examTotalTime) * 100;
+      prog.style.width = pct + '%';
+      prog.style.background = remaining < 60000 ? 'var(--danger)' : 'var(--accent)';
+    }
+    if (remaining === 60000) showToast('تبقت دقيقة واحدة على انتهاء الامتحان!','error');
+  }, 1000);
+}
+
+function confirmFinishExam() {
+  const exam      = mockExams.find(e=>e.id===state.currentExamId);
+  const answered  = Object.keys(state.examAnswers).length;
+  const total     = exam ? exam.questions : 0;
+  const unanswered = total - answered;
+  if (unanswered > 0) {
+    showModal(`
+      <h3><i class="fas fa-exclamation-triangle" style="color:var(--accent);"></i> تأكيد الإنهاء</h3>
+      <p style="margin-bottom:16px;line-height:1.7;">لديك <strong style="color:var(--danger);">${unanswered} سؤال</strong> لم تجب عليه بعد.
+        هل أنت متأكد من إنهاء الامتحان؟</p>
+      <div style="display:flex;gap:12px;">
+        <button class="btn btn-danger" style="flex:1;" onclick="closeModal();finishExam(${state.currentExamId})">
+          <i class="fas fa-flag-checkered"></i> إنهاء رغم ذلك</button>
+        <button class="btn btn-secondary" onclick="closeModal()">متابعة الامتحان</button>
+      </div>`);
+  } else {
+    finishExam(state.currentExamId);
+  }
+}
+
+function finishExam(examId) {
+  clearInterval(state.examCountdown);
+  const exam      = mockExams.find(e => e.id === examId);
+  const questions = mockQuestions[exam ? exam.subject : ''];
+  let correct = 0;
+  if (questions) {
+    questions.forEach((q,i) => {
+      if (state.examAnswers[i] === q.correct) correct++;
+    });
+  }
+  const score = exam ? Math.round((correct / exam.questions) * 100) : 0;
+  if (exam) { exam.taken=true; exam.status='done'; exam.score=score; }
+
+  document.getElementById('examStatsBar').style.display='none';
+  document.getElementById('examSummary').innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;text-align:right;">
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+        <span style="color:var(--fg2);">الإجابات الصحيحة</span>
+        <strong style="color:var(--success);">${correct} / ${exam?exam.questions:0}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;">
+        <span style="color:var(--fg2);">الدرجة</span>
+        <strong style="color:${score>=80?'var(--success)':score>=60?'var(--accent)':'var(--danger)'};font-size:20px;">${score}%</strong></div>
+    </div>`;
+  showPage('examEndPage');
+}
+
+/* =============== الجمهورية =============== */
+function showRepublicSection(section) {
+  const main    = document.getElementById('republicMainContent');
+  const sidebar = document.getElementById('repSidebar');
+  setActiveNav(sidebar, ['exams','governorates','statistics','settings','backup'].indexOf(section));
+  if      (section==='exams')        renderRepublicExams(main);
+  else if (section==='governorates') renderRepublicGovernorates(main);
+  else if (section==='statistics')   renderRepublicStats(main);
+  else if (section==='settings')     { main.innerHTML=`<div class="fade-in"><div class="section-title">الإعدادات</div>${renderSettingsHTML(true)}</div>`; }
+  else if (section==='backup')       renderBackup(main,'الجمهورية');
+}
+
+function renderRepublicExams(main) {
+  main.innerHTML = `<div class="fade-in"><div class="section-title">إعداد امتحان جديد</div>
+    <div class="stat-card" style="max-width:580px;">
+      <div class="form-group"><label>اسم المادة</label>
+        <i class="fas fa-book input-icon"></i>
+        <input type="text" id="repExamSubject" placeholder="مثال: اللغة العربية"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group"><label>عدد الأسئلة</label>
+          <i class="fas fa-list-ol input-icon"></i>
+          <input type="number" id="repExamCount" placeholder="عدد الأسئلة" min="1"></div>
+        <div class="form-group"><label>المدة (بالدقائق)</label>
+          <i class="fas fa-clock input-icon"></i>
+          <input type="number" id="repExamDuration" placeholder="المدة" min="1"></div>
+      </div>
+      <div class="form-group"><label>نوع الأسئلة</label>
+        <select id="repExamType" style="padding-right:16px;">
+          <option value="mcq">اختيار من متعدد</option>
+          <option value="essay">مقالي</option>
+          <option value="mixed">مختلط</option>
+        </select>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+      <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;min-width:140px;" onclick="sendExamNow()">
+          <i class="fas fa-paper-plane"></i> إرسال الآن</button>
+        <button class="btn btn-secondary" style="flex:1;min-width:140px;" onclick="toggleScheduleExam()">
+          <i class="fas fa-calendar-alt"></i> جدولة لاحقاً</button>
+      </div>
+      <div id="scheduleBox" style="display:none;background:var(--bg2);border-radius:12px;padding:16px;">
+        <h4 style="font-weight:700;margin-bottom:12px;font-size:14px;"><i class="fas fa-calendar-alt" style="color:var(--accent);"></i> تحديد وقت الإرسال</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+          <div class="form-group" style="margin:0;"><label style="font-size:12px;">اليوم</label>
+            <input type="date" id="schDay" style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--fg);width:100%;font-family:'Cairo';outline:none;font-size:13px;"></div>
+          <div class="form-group" style="margin:0;"><label style="font-size:12px;">الساعة</label>
+            <input type="number" id="schHour" min="0" max="23" placeholder="00" style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--fg);width:100%;font-family:'Cairo';outline:none;font-size:13px;"></div>
+          <div class="form-group" style="margin:0;"><label style="font-size:12px;">الدقيقة</label>
+            <input type="number" id="schMin" min="0" max="59" placeholder="00" style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--fg);width:100%;font-family:'Cairo';outline:none;font-size:13px;"></div>
+        </div>
+        <button class="btn btn-success" style="width:100%;margin-top:16px;" onclick="scheduleExam()">
+          <i class="fas fa-clock"></i> تأكيد الجدولة</button>
+      </div>
+    </div>
+    <!-- الامتحانات المُرسلة -->
+    <div class="section-title" style="margin-top:32px;">الامتحانات المُرسلة</div>
+    <div style="overflow-x:auto;">
+      <table class="data-table"><thead><tr><th>المادة</th><th>الأسئلة</th><th>المدة</th><th>الحالة</th></tr></thead>
+        <tbody>
+        </tbody></table></div></div>`;
+}
+
+function toggleScheduleExam() {
+  const box = document.getElementById('scheduleBox');
+  box.style.display = box.style.display==='none' ? 'block' : 'none';
+}
+function sendExamNow() {
+  const subj  = document.getElementById('repExamSubject').value.trim();
+  const count = document.getElementById('repExamCount').value;
+  if (!subj||!count) { showToast('يرجى ملء البيانات','error'); return; }
+  showToast('تم إرسال الامتحان في نفس اللحظة لجميع المحافظات','success');
+  document.getElementById('repExamSubject').value='';
+  document.getElementById('repExamCount').value='';
+  document.getElementById('repExamDuration').value='';
+}
+function scheduleExam() {
+  const subj = document.getElementById('repExamSubject').value.trim();
+  const day  = document.getElementById('schDay').value;
+  const hour = document.getElementById('schHour').value;
+  const min  = document.getElementById('schMin').value;
+  if (!subj||!day||hour===''||min==='') { showToast('يرجى ملء جميع بيانات الجدولة','error'); return; }
+  showToast(`تم جدولة امتحان "${subj}" ليوم ${day} الساعة ${String(hour).padStart(2,'0')}:${String(min).padStart(2,'0')}`,'success');
+}
+
+function renderRepublicGovernorates(main) {
+  let rows='';
+  GOV_DATA.forEach(g => {
+    const deps = (DEPT_DATA[g.name]||[]).length;
+    const pct  = Math.round((g.examined/g.students)*100);
+    rows += `<tr>
+      <td style="font-weight:700;">${g.name}</td><td>${deps}</td>
+      <td>${g.students.toLocaleString()}</td>
+      <td><span style="color:var(--success);font-weight:700;">${g.examined.toLocaleString()}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="flex:1;background:var(--border);border-radius:4px;height:6px;overflow:hidden;min-width:60px;">
+            <div style="width:${pct}%;height:100%;background:var(--success);border-radius:4px;"></div></div>
+          <span style="font-size:12px;font-weight:700;color:var(--success);">${pct}%</span>
+        </div>
+      </td>
+      <td><span style="color:var(--accent);font-weight:700;">${g.appealed.toLocaleString()}</span></td>
+      <td><span style="color:var(--danger);font-weight:700;">${g.missed.toLocaleString()}</span></td>
+      <td>
+        <button class="btn btn-sm btn-secondary" onclick="showGovDetails('${g.name}')"><i class="fas fa-eye"></i> تفاصيل</button>
+      </td>
+    </tr>`;
+  });
+
+  main.innerHTML = `<div class="fade-in">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px;">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(16,185,129,0.15);color:var(--success);"><i class="fas fa-users"></i></div>
+        <h4>إجمالي الطلاب</h4>
+        <div class="stat-num">${GOV_DATA.reduce((s,g)=>s+g.students,0).toLocaleString()}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(6,182,212,0.15);color:var(--info);"><i class="fas fa-check-double"></i></div>
+        <h4>أدّوا الامتحان</h4>
+        <div class="stat-num">${GOV_DATA.reduce((s,g)=>s+g.examined,0).toLocaleString()}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(245,158,11,0.15);color:var(--accent);"><i class="fas fa-gavel"></i></div>
+        <h4>التظلمات</h4>
+        <div class="stat-num">${GOV_DATA.reduce((s,g)=>s+g.appealed,0).toLocaleString()}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);"><i class="fas fa-times-circle"></i></div>
+        <h4>لم يؤدوا</h4>
+        <div class="stat-num">${GOV_DATA.reduce((s,g)=>s+g.missed,0).toLocaleString()}</div>
+      </div>
+    </div>
+    <div class="search-bar" style="max-width:400px;margin-bottom:16px;">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="ابحث عن محافظة..." oninput="filterGovTable(this.value)">
+    </div>
+    <div class="section-title">تقارير المحافظات</div>
+    <div style="overflow-x:auto;margin-bottom:32px;">
+      <table class="data-table" id="govTable"><thead><tr>
+        <th>المحافظة</th><th>الإدارات</th><th>الطلاب</th>
+        <th>أداء الامتحان</th><th>نسبة الحضور</th><th>التظلمات</th><th>لم يؤدوا</th><th></th>
+      </tr></thead><tbody id="govTableBody">${rows}</tbody></table>
+    </div>
+    <div class="chart-container"><h4 style="font-weight:700;margin-bottom:16px;">مقارنة المحافظات</h4>
+      <canvas id="govChart" height="300"></canvas></div></div>`;
+
+  setTimeout(() => {
+    const ctx = document.getElementById('govChart'); if (!ctx) return;
+    new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels: GOV_DATA.map(g=>g.name),
+        datasets:[
+          { label:'أدّوا الامتحان', data:GOV_DATA.map(g=>g.examined), backgroundColor:'rgba(16,185,129,0.7)', borderRadius:6 },
+          { label:'التظلمات', data:GOV_DATA.map(g=>g.appealed), backgroundColor:'rgba(245,158,11,0.7)', borderRadius:6 },
+          { label:'لم يؤدوا', data:GOV_DATA.map(g=>g.missed), backgroundColor:'rgba(239,68,68,0.7)', borderRadius:6 }
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{ legend:{ labels:{ color:getChartTextColor(), font:{family:'Cairo'} } } },
+        scales:{
+          x:{ ticks:{color:getChartTextColor(true), font:{family:'Cairo',size:11}}, grid:{color:'rgba(128,128,128,0.1)'} },
+          y:{ ticks:{color:getChartTextColor(true)}, grid:{color:'rgba(128,128,128,0.1)'} }
+        }
+      }
+    });
+  }, 200);
+}
+
+function filterGovTable(val) {
+  const rows = document.querySelectorAll('#govTableBody tr');
+  rows.forEach(r => {
+    r.style.display = r.cells[0].textContent.includes(val) ? '' : 'none';
+  });
+}
+
+function renderRepublicStats(main) {
+  main.innerHTML = `<div class="fade-in"><div class="section-title">الاحصائيات العامة</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+      <div class="chart-container"><h4 style="font-weight:700;margin-bottom:16px;">نسبة الحضور</h4>
+        <canvas id="pieChart" height="250"></canvas></div>
+      <div class="chart-container"><h4 style="font-weight:700;margin-bottom:16px;">التظلمات حسب المحافظة</h4>
+        <canvas id="barChart2" height="250"></canvas></div>
+    </div></div>`;
+
+  setTimeout(() => {
+    const total    = GOV_DATA.reduce((s,g)=>s+g.students,0);
+    const examined = GOV_DATA.reduce((s,g)=>s+g.examined,0);
+    const missed   = GOV_DATA.reduce((s,g)=>s+g.missed,0);
+
+    new Chart(document.getElementById('pieChart'), {
+      type:'doughnut',
+      data:{
+        labels:['أدّوا الامتحان','لم يؤدوا'],
+        datasets:[{ data:[examined, missed], backgroundColor:['rgba(16,185,129,0.8)','rgba(239,68,68,0.8)'], borderWidth:0 }]
+      },
+      options:{ plugins:{ legend:{ labels:{ color:getChartTextColor(), font:{family:'Cairo'} } } } }
+    });
+    new Chart(document.getElementById('barChart2'), {
+      type:'horizontalBar'||'bar',
+      data:{
+        labels:GOV_DATA.map(g=>g.name),
+        datasets:[{ label:'التظلمات', data:GOV_DATA.map(g=>g.appealed), backgroundColor:'rgba(245,158,11,0.7)', borderRadius:4, indexAxis:'y' }]
+      },
+      options:{
+        indexAxis:'y', responsive:true,
+        plugins:{ legend:{ display:false } },
+        scales:{ x:{ ticks:{color:getChartTextColor(true)}, grid:{color:'rgba(128,128,128,0.1)'} },
+                 y:{ ticks:{color:getChartTextColor(true), font:{family:'Cairo',size:11}}, grid:{display:false} } }
+      }
+    });
+  }, 200);
+}
+
+function showGovDetails(govName) {
+  const deps = DEPT_DATA[govName] || [];
+  let rows='';
+  deps.forEach(d => {
+    const pct = Math.round((d.examined/d.students)*100);
+    rows += `<tr>
+      <td style="font-weight:700;">${d.name}</td>
+      <td>${Math.floor(d.students/350)}</td>
+      <td>${d.students.toLocaleString()}</td>
+      <td><span style="color:var(--success);font-weight:700;">${d.examined.toLocaleString()}</span></td>
+      <td><span class="exam-status-badge ${pct>=90?'badge-done':pct>=80?'badge-pending':'badge-missed'}">${pct}%</span></td>
+      <td><span style="color:var(--danger);font-weight:700;">${d.missed.toLocaleString()}</span></td>
+    </tr>`;
+  });
+  showModal(`
+    <h3><i class="fas fa-city" style="color:var(--accent);"></i> محافظة ${govName}</h3>
+    <div style="overflow-x:auto;max-height:300px;overflow-y:auto;margin-bottom:16px;">
+      <table class="data-table"><thead><tr>
+        <th>الإدارة</th><th>المدارس</th><th>الطلاب</th><th>أداء الامتحان</th><th>النسبة</th><th>لم يؤدوا</th>
+      </tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-bottom:16px;"><canvas id="govDetailChart" height="180"></canvas></div>
+    <button class="btn btn-secondary" style="width:100%;" onclick="closeModal()"><i class="fas fa-times"></i> إغلاق</button>
+  `);
+  setTimeout(() => {
+    const ctx = document.getElementById('govDetailChart'); if(!ctx) return;
+    new Chart(ctx, {
+      type:'doughnut',
+      data:{
+        labels:deps.map(d=>d.name),
+        datasets:[{ data:deps.map(d=>d.examined), backgroundColor:['#f59e0b','#10b981','#06b6d4','#ef4444','#8b5cf6'], borderWidth:0 }]
+      },
+      options:{ responsive:true, plugins:{ legend:{ labels:{color:getChartTextColor(),font:{family:'Cairo',size:11}} } } }
+    });
+  }, 200);
+}
+
+/* =============== المحافظة =============== */
+function showGovSection(section) {
+  const main    = document.getElementById('govMainContent');
+  const sidebar = document.getElementById('govSidebar');
+  setActiveNav(sidebar, ['governorate','departments','settings','backup'].indexOf(section));
+  if      (section==='governorate') renderGovGovernorate(main);
+  else if (section==='departments') renderGovDepartments(main);
+  else if (section==='settings')    { main.innerHTML=`<div class="fade-in"><div class="section-title">الإعدادات</div>${renderSettingsHTML(true)}<div class="stat-card" style="max-width:550px;margin-top:24px;"><h4 style="font-weight:700;margin-bottom:20px;"><i class="fas fa-plus-circle" style="color:var(--accent);"></i> إضافة إدارة جديدة</h4><div class="form-group"><label>اسم الإدارة</label><input type="text" id="newDeptName" placeholder="اسم الإدارة التعليمية"></div><div class="form-group"><label>اسم المستخدم</label><input type="text" id="newDeptUser" placeholder="يوزر الإدارة"></div><div class="form-group"><label>كلمة المرور</label><input type="password" id="newDeptPass" placeholder="باس الإدارة"></div><div class="form-group"><label>صورة التحقق من الهوية</label><input type="file" accept="image/*" style="padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;color:var(--fg);width:100%;font-family:'Cairo';"></div><button class="btn btn-primary" onclick="showToast('تم إضافة الإدارة بنجاح','success')"><i class="fas fa-save"></i> حفظ الإدارة</button></div></div>`; }
+  else if (section==='backup')      renderBackup(main,'المحافظة');
+}
+
+function renderGovGovernorate(main) {
+  const g    = GOV_DATA[0] || { name:'', students:0, examined:0, appealed:0, missed:0 };
+  const deps = DEPT_DATA[g.name] || [];
+  const totalSchools   = deps.reduce((s,d)=>s+Math.floor(d.students/350),0);
+  const totalAppeals   = deps.reduce((s,d)=>s+d.appealed,0);
+  main.innerHTML = `<div class="fade-in"><div class="section-title">نظرة عامة${g.name ? ' - محافظة ' + g.name : ''}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px;">
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.15);color:var(--success);"><i class="fas fa-users"></i></div><h4>الطلاب المسجلين</h4><div class="stat-num">${g.students.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.15);color:var(--accent);"><i class="fas fa-sitemap"></i></div><h4>الإدارات</h4><div class="stat-num">${deps.length}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(6,182,212,0.15);color:var(--info);"><i class="fas fa-school"></i></div><h4>المدارس</h4><div class="stat-num">${totalSchools}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);"><i class="fas fa-gavel"></i></div><h4>التظلمات</h4><div class="stat-num">${totalAppeals.toLocaleString()}</div></div>
+    </div>
+    <div style="margin-bottom:16px;background:var(--card2);border-radius:12px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:700;font-size:14px;">نسبة الحضور الكلية</span>
+        <span style="font-weight:900;color:var(--success);">${g.students ? Math.round((g.examined/g.students)*100) : 0}%</span>
+      </div>
+      <div style="background:var(--border);border-radius:6px;height:10px;overflow:hidden;">
+        <div style="width:${g.students ? Math.round((g.examined/g.students)*100) : 0}%;height:100%;background:var(--success);border-radius:6px;"></div>
+      </div>
+    </div>
+    <div class="chart-container"><h4 style="font-weight:700;margin-bottom:16px;">أداء الامتحانات حسب الإدارة</h4>
+      <canvas id="govOwnChart" height="250"></canvas></div></div>`;
+
+  setTimeout(() => {
+    const ctx = document.getElementById('govOwnChart'); if (!ctx) return;
+    new Chart(ctx, {
+      type:'line',
+      data:{
+        labels:deps.map(d=>d.name),
+        datasets:[
+          { label:'أداء الامتحان', data:deps.map(d=>d.examined), borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.1)', fill:true, tension:0.4 },
+          { label:'لم يؤدوا', data:deps.map(d=>d.missed), borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.1)', fill:true, tension:0.4 }
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{ legend:{ labels:{color:getChartTextColor(),font:{family:'Cairo'}} } },
+        scales:{
+          x:{ ticks:{color:getChartTextColor(true),font:{family:'Cairo',size:11}}, grid:{color:'rgba(128,128,128,0.1)'} },
+          y:{ ticks:{color:getChartTextColor(true)}, grid:{color:'rgba(128,128,128,0.1)'} }
+        }
+      }
+    });
+  }, 200);
+}
+
+function renderGovDepartments(main) {
+  let cards='';
+  Object.entries(DEPT_DATA).forEach(([gov, deps]) => {
+    deps.forEach(dep => {
+      const pct = Math.round((dep.examined/dep.students)*100);
+      cards += `<div class="stat-card" style="border-right:3px solid var(--accent);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+          <h4 style="font-weight:700;font-size:14px;">${dep.name}</h4>
+          <span class="exam-status-badge ${pct>=90?'badge-done':pct>=80?'badge-pending':'badge-missed'}" style="font-size:11px;">${pct}%</span>
+        </div>
+        <p style="color:var(--fg2);font-size:12px;margin-bottom:10px;">${gov}</p>
+        <div style="display:flex;gap:12px;font-size:12px;">
+          <span style="color:var(--success);"><i class="fas fa-users"></i> ${dep.students.toLocaleString()}</span>
+          <span style="color:var(--info);"><i class="fas fa-school"></i> ${Math.floor(dep.students/350)} مدرسة</span>
+          <span style="color:var(--danger);"><i class="fas fa-times"></i> ${dep.missed}</span>
+        </div>
+        <div style="margin-top:10px;background:var(--border);border-radius:4px;height:4px;overflow:hidden;">
+          <div style="width:${pct}%;height:100%;background:var(--success);"></div></div>
+      </div>`;
+    });
+  });
+  main.innerHTML = `<div class="fade-in"><div class="section-title">الإدارات التعليمية</div>
+    <div class="search-bar" style="max-width:350px;margin-bottom:16px;">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="ابحث عن إدارة..." oninput="filterCards(this.value)">
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;" id="deptCards">${cards}</div></div>`;
+}
+
+function filterCards(val) {
+  document.querySelectorAll('#deptCards .stat-card').forEach(c => {
+    c.style.display = c.textContent.includes(val) ? '' : 'none';
+  });
+}
+
+/* =============== الإدارة =============== */
+function showDeptSection(section) {
+  const main    = document.getElementById('deptMainContent');
+  const sidebar = document.getElementById('deptSidebar');
+  setActiveNav(sidebar, ['reports','appeals','schools','settings','backup'].indexOf(section));
+  if      (section==='reports') renderDeptReports(main);
+  else if (section==='appeals') renderDeptAppeals(main);
+  else if (section==='schools') renderDeptSchools(main);
+  else if (section==='settings'){ main.innerHTML=`<div class="fade-in"><div class="section-title">الإعدادات</div>${renderSettingsHTML(true)}</div>`; }
+  else if (section==='backup')  renderBackup(main,'الإدارة');
+}
+
+function renderDeptReports(main) {
+  const d = DEPT_SUMMARY;
+  main.innerHTML = `<div class="fade-in"><div class="section-title">التقارير الشاملة</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px;">
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.15);color:var(--success);"><i class="fas fa-users"></i></div><h4>إجمالي الطلاب</h4><div class="stat-num">${d.students.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(6,182,212,0.15);color:var(--info);"><i class="fas fa-check-double"></i></div><h4>أداء الامتحان</h4><div class="stat-num">${d.examined.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);"><i class="fas fa-times-circle"></i></div><h4>لم يؤدوا</h4><div class="stat-num">${d.missed.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.15);color:var(--accent);"><i class="fas fa-gavel"></i></div><h4>التظلمات</h4><div class="stat-num">${d.appeals.toLocaleString()}</div></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="flex:1;min-width:180px;" onclick="showToast('تم إرسال التقرير الشامل للمحافظة بنجاح','success')">
+        <i class="fas fa-paper-plane"></i> إرسال التقرير للمحافظة</button>
+      <button class="btn btn-secondary" style="flex:1;min-width:180px;" onclick="downloadReport('pdf')">
+        <i class="fas fa-file-pdf"></i> تحميل PDF</button>
+    </div>
+    <div class="chart-container"><h4 style="font-weight:700;margin-bottom:16px;">التوزيع حسب المادة</h4>
+      <canvas id="deptChart" height="250"></canvas></div></div>`;
+
+  setTimeout(() => {
+    const ctx = document.getElementById('deptChart'); if(!ctx) return;
+    new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels: SUBJECTS,
+        datasets:[
+          { label:'أداء الامتحان', data:[], backgroundColor:'rgba(16,185,129,0.7)', borderRadius:6 },
+          { label:'تظلمات', data:[], backgroundColor:'rgba(245,158,11,0.7)', borderRadius:6 },
+          { label:'لم يؤدوا', data:[], backgroundColor:'rgba(239,68,68,0.7)', borderRadius:6 }
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{ legend:{ labels:{color:getChartTextColor(),font:{family:'Cairo'}} } },
+        scales:{
+          x:{ ticks:{color:getChartTextColor(true),font:{family:'Cairo'}}, grid:{color:'rgba(128,128,128,0.1)'} },
+          y:{ ticks:{color:getChartTextColor(true)}, grid:{color:'rgba(128,128,128,0.1)'} }
+        }
+      }
+    });
+  }, 200);
+}
+
+function renderDeptAppeals(main) {
+  const appealData = [];
+  const grandTotal = appealData.reduce((s,a)=>s+a.total,0);
+  let rows='';
+  appealData.forEach(a => {
+    rows += `<tr>
+      <td style="font-weight:700;">${a.subject}</td><td>${a.count}</td>
+      <td style="color:var(--accent);font-weight:700;">${a.total.toLocaleString()} ج.م</td>
+      <td><span class="exam-status-badge badge-pending"><i class="fas fa-clock"></i> قيد المراجعة</span></td>
+      <td><button class="btn btn-sm btn-success" onclick="showToast('تم قبول التظلمات','success')"><i class="fas fa-check"></i> قبول</button></td>
+    </tr>`;
+  });
+  main.innerHTML = `<div class="fade-in"><div class="section-title">التظلمات الواردة</div>
+    <div class="stat-card" style="max-width:400px;margin-bottom:24px;border-right:4px solid var(--accent);">
+      <h4>إجمالي المبالغ الواردة</h4>
+      <div class="stat-num" style="color:var(--accent);">${grandTotal.toLocaleString()} <small style="font-size:16px;font-weight:600;">ج.م</small></div>
+    </div>
+    <div style="overflow-x:auto;margin-bottom:20px;">
+      <table class="data-table"><thead><tr><th>المادة</th><th>عدد التظلمات</th><th>إجمالي المبالغ</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <button class="btn btn-primary" style="width:auto;" onclick="showToast('تم إرسال جميع التظلمات للمحافظة','success')">
+      <i class="fas fa-arrow-up"></i> إرسال التظلمات للمحافظة</button></div>`;
+}
+
+function renderDeptSchools(main) {
+  let cards='';
+  SCHOOL_DATA.forEach(s => {
+    const pct = Math.round((s.examined/s.students)*100);
+    cards += `<div class="stat-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="width:40px;height:40px;border-radius:10px;background:rgba(6,182,212,0.15);color:var(--info);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;"><i class="fas fa-school"></i></div>
+        <div style="flex:1;"><h4 style="font-weight:700;font-size:14px;">${s.name}</h4><p style="font-size:12px;color:var(--fg2);">${s.students} طالب</p></div>
+        <span class="exam-status-badge ${pct>=95?'badge-done':'badge-pending'}" style="font-size:11px;">${pct}%</span>
+      </div>
+      <div style="display:flex;gap:16px;font-size:13px;">
+        <span style="color:var(--success);"><i class="fas fa-check"></i> ${s.examined} أداء</span>
+        <span style="color:var(--danger);"><i class="fas fa-times"></i> ${s.missed} لم يؤدوا</span>
+      </div>
+      <div style="margin-top:10px;background:var(--border);border-radius:4px;height:4px;overflow:hidden;">
+        <div style="width:${pct}%;height:100%;background:var(--success);"></div></div>
+    </div>`;
+  });
+  main.innerHTML = `<div class="fade-in"><div class="section-title">المدارس التابعة</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">${cards}</div></div>`;
+}
+
+/* =============== المدرسة =============== */
+function showSchoolSection(section) {
+  const main    = document.getElementById('schoolMainContent');
+  const sidebar = document.getElementById('schoolSidebar');
+  setActiveNav(sidebar, ['backup','correctors','settings','approvals','appeals','problems'].indexOf(section));
+  if      (section==='backup')    renderSchoolBackup(main);
+  else if (section==='correctors')renderSchoolCorrectors(main);
+  else if (section==='settings')  { main.innerHTML=`<div class="fade-in"><div class="section-title">الإعدادات</div>${renderSettingsHTML(true)}</div>`; }
+  else if (section==='approvals') renderSchoolApprovals(main);
+  else if (section==='appeals')   renderSchoolAppeals(main);
+  else if (section==='problems')  renderSchoolProblems(main);
+}
+
+function renderSchoolBackup(main) {
+  const total  = SCHOOL_DATA.reduce((s,d)=>s+d.students,0);
+  const examin = SCHOOL_DATA.reduce((s,d)=>s+d.examined,0);
+  const pct    = Math.round((examin/total)*100);
+  main.innerHTML = `<div class="fade-in"><div class="section-title">النسخة الاحتياطية</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px;">
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.15);color:var(--success);"><i class="fas fa-users"></i></div><h4>الطلاب</h4><div class="stat-num">${total.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(6,182,212,0.15);color:var(--info);"><i class="fas fa-check"></i></div><h4>أدّوا الامتحان</h4><div class="stat-num">${examin.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.15);color:var(--accent);"><i class="fas fa-percent"></i></div><h4>نسبة الحضور</h4><div class="stat-num">${pct}%</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);"><i class="fas fa-gavel"></i></div><h4>التظلمات</h4><div class="stat-num">0</div></div>
+    </div>
+    <div class="stat-card" style="max-width:600px;margin-bottom:24px;">
+      <h4 style="font-weight:700;margin-bottom:16px;">إرسال التقارير للإدارة</h4>
+      <p style="color:var(--fg2);font-size:14px;margin-bottom:16px;">سيتم إرسال جميع التقارير والتظلمات إلى الإدارة التعليمية</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;min-width:160px;" onclick="showToast('تم إرسال التقارير والتظلمات للإدارة','success')">
+          <i class="fas fa-arrow-up"></i> إرسال للإدارة</button>
+        <button class="btn btn-secondary" style="flex:1;min-width:160px;" onclick="downloadReport('pdf')">
+          <i class="fas fa-file-pdf"></i> تحميل PDF</button>
+        <button class="btn btn-secondary" style="flex:1;min-width:160px;" onclick="downloadReport('excel')">
+          <i class="fas fa-file-excel"></i> تحميل Excel</button>
+      </div>
+    </div></div>`;
+}
+
+function renderSchoolCorrectors(main) {
+  let correctors = [];
+  main.innerHTML = `<div class="fade-in"><div class="section-title">المصححون</div>
+    <div class="stat-card" style="max-width:500px;margin-bottom:24px;">
+      <h4 style="font-weight:700;margin-bottom:16px;">إضافة مصحح جديد</h4>
+      <div class="form-group"><label>اسم المصحح</label>
+        <i class="fas fa-user input-icon"></i>
+        <input type="text" id="corrName" placeholder="الاسم رباعياً"></div>
+      <div class="form-group"><label>المادة</label>
+        <select id="corrSubject" style="padding-right:16px;">
+          <option value="">-- اختر المادة --</option>
+          ${SUBJECTS.map(s=>`<option>${s}</option>`).join('')}
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="addCorrector(correctors)"><i class="fas fa-plus"></i> إضافة مصحح</button>
+    </div>
+    <div id="correctorsList">
+      <table class="data-table"><thead><tr><th>المصحح</th><th>المادة</th><th>عدد المصحَّح</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="corBody">
+          ${correctors.map((c,i)=>`<tr id="corRow${i}">
+            <td style="font-weight:700;">${c.name}</td><td>${c.subject}</td>
+            <td>${c.corrected}</td>
+            <td>${c.status==='active'?'<span class="exam-status-badge badge-done"><i class="fas fa-check"></i> نشط</span>':'<span class="exam-status-badge badge-pending"><i class="fas fa-pause"></i> معلق</span>'}</td>
+            <td><button class="btn btn-sm btn-danger" onclick="removeRow('corRow${i}');showToast('تم حذف المصحح','info')"><i class="fas fa-trash"></i></button></td>
+          </tr>`).join('')}
+        </tbody></table></div></div>`;
+}
+
+function addCorrector() {
+  const name = document.getElementById('corrName').value.trim();
+  const subj = document.getElementById('corrSubject').value;
+  if (!name||!subj) { showToast('يرجى ملء الاسم والمادة','error'); return; }
+  const tbody = document.getElementById('corBody');
+  const idx   = Date.now();
+  const row   = document.createElement('tr');
+  row.id = `corRow${idx}`;
+  row.innerHTML = `<td style="font-weight:700;">${name}</td><td>${subj}</td><td>0</td>
+    <td><span class="exam-status-badge badge-done"><i class="fas fa-check"></i> نشط</span></td>
+    <td><button class="btn btn-sm btn-danger" onclick="removeRow('corRow${idx}');showToast('تم حذف المصحح','info')"><i class="fas fa-trash"></i></button></td>`;
+  tbody.appendChild(row);
+  showToast(`تم إضافة المصحح "${name}"`,'success');
+  document.getElementById('corrName').value='';
+  document.getElementById('corrSubject').value='';
+}
+
+function removeRow(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function renderSchoolApprovals(main) {
+  const data = [];
+  let rows='';
+  data.forEach((d,i) => {
+    rows += `<tr id="approvalRow${i}">
+      <td style="font-weight:700;">${d.student}</td><td>${d.type}</td>
+      <td id="approvalStatus${i}">${d.status==='pending'
+        ?'<span class="exam-status-badge badge-pending"><i class="fas fa-clock"></i> قيد المراجعة</span>'
+        :'<span class="exam-status-badge badge-done"><i class="fas fa-check"></i> موافق</span>'}</td>
+      <td id="approvalAction${i}">${d.status==='pending'
+        ?`<div style="display:flex;gap:8px;">
+            <button class="btn btn-sm btn-success" onclick="approveStudent(${i})"><i class="fas fa-check"></i> موافقة</button>
+            <button class="btn btn-sm btn-danger" onclick="rejectStudent(${i})"><i class="fas fa-times"></i> رفض</button>
+          </div>`
+        :''}</td>
+    </tr>`;
+  });
+  main.innerHTML = `<div class="fade-in"><div class="section-title">السجل - الموافقة على الدخول / الخروج</div>
+    <div style="overflow-x:auto;">
+      <table class="data-table"><thead><tr><th>الطالب</th><th>النوع</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div>`;
+}
+
+function approveStudent(i) {
+  document.getElementById(`approvalStatus${i}`).innerHTML='<span class="exam-status-badge badge-done"><i class="fas fa-check"></i> موافق</span>';
+  document.getElementById(`approvalAction${i}`).innerHTML='';
+  showToast('تمت الموافقة','success');
+}
+function rejectStudent(i) {
+  document.getElementById(`approvalStatus${i}`).innerHTML='<span class="exam-status-badge badge-missed"><i class="fas fa-times"></i> مرفوض</span>';
+  document.getElementById(`approvalAction${i}`).innerHTML='';
+  showToast('تم الرفض','error');
+}
+
+function renderSchoolAppeals(main) {
+  const appealData = [];
+  let rows='';
+  appealData.forEach((a,i) => {
+    rows += `<tr>
+      <td style="font-weight:700;">${a.subject}</td>
+      <td>${a.count}</td>
+      <td><span style="color:var(--accent);font-weight:700;">${a.count*APPEAL_COST} ج.م</span></td>
+      <td>${a.status==='sent'
+        ?'<span class="exam-status-badge badge-done"><i class="fas fa-check"></i> مُرسَل</span>'
+        :'<span class="exam-status-badge badge-pending"><i class="fas fa-clock"></i> قيد الإرسال</span>'}</td>
+    </tr>`;
+  });
+  main.innerHTML = `<div class="fade-in"><div class="section-title">التظلمات</div>
+    <div style="overflow-x:auto;margin-bottom:20px;">
+      <table class="data-table"><thead><tr><th>المادة</th><th>عدد التظلمات</th><th>إجمالي المبالغ</th><th>الحالة</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <button class="btn btn-primary" style="width:auto;" onclick="showToast('تم إرسال جميع التظلمات للإدارة بنجاح','success')">
+      <i class="fas fa-arrow-up"></i> إرسال للإدارة</button></div>`;
+}
+
+function renderSchoolProblems(main) {
+  const problems = [];
+  let rows='';
+  problems.forEach((p,i) => {
+    rows += `<tr id="probRow${i}">
+      <td style="font-weight:700;">${p.student}</td><td>${p.type}</td><td>${p.date}</td>
+      <td id="probSt${i}">${p.status==='pending'
+        ?'<span class="exam-status-badge badge-pending"><i class="fas fa-clock"></i> معلق</span>'
+        :'<span class="exam-status-badge badge-done"><i class="fas fa-check"></i> تم الحل</span>'}</td>
+      <td>${p.status==='pending'
+        ?`<button class="btn btn-sm btn-success" onclick="solveProblem(${i})"><i class="fas fa-check"></i> حُلَّت</button>`:''}</td>
+    </tr>`;
+  });
+  main.innerHTML = `<div class="fade-in"><div class="section-title">مشاكل الطلاب</div>
+    <p style="color:var(--fg2);font-size:14px;margin-bottom:20px;">سجل بالمشاكل المُبلَّغ عنها (عدم أداء الامتحان - توقف البرنامج - وغيرها)</p>
+    <div style="overflow-x:auto;">
+      <table class="data-table"><thead><tr><th>الطالب</th><th>نوع المشكلة</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div>`;
+}
+
+function solveProblem(i) {
+  document.getElementById(`probSt${i}`).innerHTML='<span class="exam-status-badge badge-done"><i class="fas fa-check"></i> تم الحل</span>';
+  const btn = document.querySelector(`#probRow${i} button`);
+  if (btn) btn.remove();
+  showToast('تم تحديد المشكلة كمحلولة','success');
+}
+
+/* =============== مكونات مشتركة =============== */
+function getChartTextColor(muted=false) {
+  if (state.nightMode) return muted ? '#64748b' : '#0f172a';
+  return muted ? '#94a3b8' : '#f1f5f9';
+}
+
+function renderSettingsHTML(withLogout=false) {
+  return `<div class="stat-card" style="max-width:450px;">
+    <div style="margin-bottom:28px;">
+      <label style="font-weight:700;font-size:14px;display:block;margin-bottom:12px;"><i class="fas fa-text-height" style="color:var(--accent);"></i> حجم الخط</label>
+      <input type="range" min="14" max="24" value="${state.fontSize}" style="width:100%;accent-color:var(--accent);" oninput="changeFontSize(this.value)">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--fg2);margin-top:4px;">
+        <span>صغير</span><span>متوسط</span><span>كبير</span></div>
+    </div>
+    <div style="margin-bottom:28px;">
+      <label style="font-weight:700;font-size:14px;display:block;margin-bottom:12px;"><i class="fas fa-moon" style="color:var(--info);"></i> الوضع الليلي</label>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:13px;color:var(--fg2);">ليلي</span>
+        <label style="position:relative;width:52px;height:28px;cursor:pointer;">
+          <input type="checkbox" id="nightToggle" ${state.nightMode?'checked':''} onchange="toggleNightMode()" style="display:none;">
+          <span style="position:absolute;inset:0;background:${state.nightMode?'var(--accent)':'var(--border)'};border-radius:14px;transition:0.3s;" id="nightTrack"></span>
+          <span style="position:absolute;top:2px;right:${state.nightMode?'26px':'2px'};width:24px;height:24px;background:#fff;border-radius:50%;transition:0.3s;box-shadow:0 2px 6px rgba(0,0,0,0.2);" id="nightThumb"></span>
+        </label>
+        <span style="font-size:13px;color:var(--fg2);">عادي</span>
+      </div>
+    </div>
+    ${withLogout?`<hr style="border:none;border-top:1px solid var(--border);margin-bottom:28px;">
+      <button class="btn btn-danger" style="width:100%;" onclick="doLogout()">
+        <i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>`:''}</div>`;
+}
+
+function changeFontSize(val) {
+  state.fontSize = parseInt(val);
+  document.documentElement.style.setProperty('--font-size-base', val+'px');
+}
+
+function toggleNightMode() {
+  state.nightMode = !state.nightMode;
+  document.body.classList.toggle('night-mode', state.nightMode);
+  const thumb = document.getElementById('nightThumb');
+  const track = document.getElementById('nightTrack');
+  if (thumb) thumb.style.right = state.nightMode ? '26px' : '2px';
+  if (track) track.style.background = state.nightMode ? 'var(--accent)' : 'var(--border)';
+}
+
+function doLogout() {
+  clearInterval(state.examCountdown);
+  state.currentUser = null;
+  state.currentRole = null;
+  state.examAnswers = {};
+  state.examReviewSet = new Set();
+  showPage('loginPage');
+  showToast('تم تسجيل الخروج بنجاح','info');
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+}
+
+/* =============== النسخة الاحتياطية العامة =============== */
+function renderBackup(main, role) {
+  const totalStudents  = GOV_DATA.reduce((s,g)=>s+g.students,0);
+  const totalExamined  = GOV_DATA.reduce((s,g)=>s+g.examined,0);
+  const totalAppeals   = GOV_DATA.reduce((s,g)=>s+g.appealed,0);
+  const totalMissed    = GOV_DATA.reduce((s,g)=>s+g.missed,0);
+  main.innerHTML = `<div class="fade-in"><div class="section-title">النسخة الاحتياطية</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:32px;">
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.15);color:var(--success);"><i class="fas fa-users"></i></div><h4>الطلاب</h4><div class="stat-num">${totalStudents.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(6,182,212,0.15);color:var(--info);"><i class="fas fa-check-double"></i></div><h4>أدّوا الامتحان</h4><div class="stat-num">${totalExamined.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.15);color:var(--accent);"><i class="fas fa-map"></i></div><h4>المحافظات</h4><div class="stat-num">${GOV_DATA.length}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);"><i class="fas fa-gavel"></i></div><h4>التظلمات</h4><div class="stat-num">${totalAppeals.toLocaleString()}</div></div>
+    </div>
+    <div class="stat-card" style="max-width:550px;margin-bottom:24px;">
+      <h4 style="font-weight:700;margin-bottom:8px;">آخر نسخة احتياطية</h4>
+      <p style="color:var(--fg2);font-size:13px;margin-bottom:20px;">
+        <i class="fas fa-clock"></i> ${new Date().toLocaleDateString('ar-EG')} - ${new Date().toLocaleTimeString('ar-EG', {hour:'2-digit',minute:'2-digit'})}
+        <span style="margin-right:12px;color:var(--success);"><i class="fas fa-check-circle"></i> نسخة محدثة</span>
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;min-width:150px;" onclick="downloadReport('pdf')"><i class="fas fa-file-pdf"></i> تحميل PDF</button>
+        <button class="btn btn-secondary" style="flex:1;min-width:150px;" onclick="downloadReport('excel')"><i class="fas fa-file-excel"></i> تحميل Excel</button>
+        <button class="btn btn-info" style="flex:1;min-width:150px;" onclick="showToast('جاري الإرسال التلقائي...','info');setTimeout(()=>showToast('تم الإرسال بنجاح','success'),1500)">
+          <i class="fas fa-cloud-upload-alt"></i> نسخ للسحابة</button>
+      </div>
+    </div>
+    <div class="chart-container"><h4 style="font-weight:700;margin-bottom:16px;">ملخص البيانات</h4>
+      <canvas id="backupChart" height="200"></canvas></div></div>`;
+
+  setTimeout(() => {
+    const ctx = document.getElementById('backupChart'); if(!ctx) return;
+    new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels: GOV_DATA.slice(0,5).map(g=>g.name),
+        datasets:[
+          { label:'الطلاب', data:GOV_DATA.slice(0,5).map(g=>g.students), backgroundColor:'rgba(6,182,212,0.7)', borderRadius:6 },
+          { label:'أدّوا الامتحان', data:GOV_DATA.slice(0,5).map(g=>g.examined), backgroundColor:'rgba(16,185,129,0.7)', borderRadius:6 }
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{ legend:{ labels:{color:getChartTextColor(),font:{family:'Cairo'}} } },
+        scales:{
+          x:{ ticks:{color:getChartTextColor(true),font:{family:'Cairo',size:11}}, grid:{color:'rgba(128,128,128,0.1)'} },
+          y:{ ticks:{color:getChartTextColor(true)}, grid:{color:'rgba(128,128,128,0.1)'} }
+        }
+      }
+    });
+  }, 200);
+}
+
+function downloadReport(type) {
+  const totalStudents = GOV_DATA.reduce((s,g)=>s+g.students,0);
+  const totalAppeals  = GOV_DATA.reduce((s,g)=>s+g.appealed,0);
+  const content = `نظام إدارة التعليم - تقرير شامل
+================================
+تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}
+الجهة: ${state.currentRole || 'غير محدد'}
+المستخدم: ${state.currentUser || 'غير محدد'}
+================================
+إجمالي الطلاب: ${totalStudents.toLocaleString()}
+الامتحانات: ${SUBJECTS.length}
+التظلمات: ${totalAppeals.toLocaleString()}
+المواد: ${SUBJECTS.join(' - ')}
+================================
+تفاصيل المحافظات:
+${GOV_DATA.map(g=>`${g.name}: ${g.students} طالب | ${g.examined} أداء | ${g.missed} لم يؤدوا | ${g.appealed} تظلم`).join('\n')}
+================================
+تم إنشاء هذا التقرير بواسطة نظام إدارة التعليم - وزارة التربية والتعليم
+`;
+  const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `تقرير_نظام_التعليم_${new Date().toLocaleDateString('en').replace(/\//g,'-')}.${type==='pdf'?'txt':'csv'}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`تم تحميل التقرير بصيغة ${type.toUpperCase()}`,'success');
+}
+
+/* =============== التهيئة =============== */
+document.addEventListener('DOMContentLoaded', () => {
+  const handleEnter = e => { if(e.key==='Enter') handleLogin(); };
+  document.getElementById('loginPass').addEventListener('keypress', handleEnter);
+  document.getElementById('loginUser').addEventListener('keypress', handleEnter);
+});
+</script>
+</body>
+</html>
